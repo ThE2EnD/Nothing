@@ -4,7 +4,7 @@ A compact, translucent GPS/location overlay styled to match the other HUDs. It d
 
 ## Install and configure
 
-Back up your existing `S_streetlabel` resource, replace it with this folder, and ensure it after legacy ESX in your server configuration. The default position is immediately to the right of the standard minimap and adjusts for screen aspect ratio and safe zone. Tune `Config.GapPercent`, `Config.MinimapWidthPercent` and `Config.BottomPercent` in `config.lua` if needed. For a custom minimap, set `Config.AnchorToMinimap = false` and set `Config.LeftPercent` and `Config.BottomPercent` manually. It does not rely on the nonstandard `ESX.Game.MiniMapPos()` helper.
+Back up your existing `S_streetlabel` resource, replace it with this folder, and ensure it after legacy ESX in your server configuration. The default position is above the standard minimap, with the player ID to the right of the location. It adjusts for the screen safe zone. Tune `Config.GapPercent`, `Config.MinimapTopPercent` and `Config.AnchorLeftPercent` in `config.lua` if needed. For a custom minimap, set `Config.AnchorToMinimap = false` and set `Config.LeftPercent` and `Config.BottomPercent` manually. It does not rely on the nonstandard `ESX.Game.MiniMapPos()` helper.
 
 By default the server checks for the `phone` item on spawn and handles the original ESX inventory events. Set `Config.PhoneItem` to your item name or set `Config.RequirePhone = false` for GPS without an item. Servers using a different inventory API/events need to adapt `server.lua`. GPS add/remove events still control the GTA radar as in the original resource, so coordinate them with other minimap resources.
 
