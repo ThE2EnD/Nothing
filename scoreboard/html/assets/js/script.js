@@ -2,33 +2,61 @@
     'use strict';
     const board = document.getElementById('scoreboard');
     const sessionStart = Date.now();
-    const defaults = {shop: 2, jewelry: 4, life: 8, cbank: 8, bank: 6, car: 2};
     const count = value => Math.max(0, Math.floor(Number(value) || 0));
+    const text = (tag, className, value) => {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        element.textContent = value;
+        return element;
+    };
+    const title = name => String(name).replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
 
-    function updateJobs(jobs, requirements) {
-        jobs = jobs || {};
-        requirements = Object.assign({}, defaults, requirements || {});
-        document.querySelectorAll('[data-job]').forEach(row => {
-            const online = count(jobs[row.dataset.job]);
-            row.classList.toggle('active', online > 0);
-            row.querySelector('.service-count').textContent = online;
-            row.querySelector('.status').textContent = online > 0 ? 'Online' : 'Offline';
+    function updateLists(factions, police, requirements, labels) {
+        const factionList = document.getElementById('faction-list');
+        factionList.replaceChildren();
+        (Array.isArray(factions) ? factions : []).forEach(faction => {
+            const online = count(faction.count);
+            const row = text('div', 'service' + (online ? ' active' : ''), '');
+            row.append(text('span', 'service-icon', faction.kind === 'gang' ? '◆' : '✦'));
+            const details = text('div', 'service-details', '');
+            details.append(text('span', 'service-name', faction.label || title(faction.name || 'Unknown')),
+                text('small', 'service-type', faction.kind === 'gang' ? 'GANG' : 'SERVICE / JOB'));
+            row.append(details, text('span', 'service-count', String(online)), text('span', 'status', online ? 'Online' : 'Offline'));
+            factionList.append(row);
         });
-        const police = count(jobs.police);
-        document.querySelectorAll('[data-activity]').forEach(row => {
-            const required = count(requirements[row.dataset.activity]);
-            const met = police >= required;
-            row.classList.toggle('active', met);
-            row.querySelector('small').textContent = `${required} police required`;
-            row.querySelector('.status').textContent = met ? 'Met' : 'Waiting';
+        if (!factionList.children.length) factionList.append(text('p', 'empty', 'No factions configured.'));
+
+        const activityList = document.getElementById('activity-list');
+        activityList.replaceChildren();
+        requirements = requirements || {};
+        labels = labels || {};
+        Object.keys(requirements).forEach(id => {
+            const required = count(requirements[id]);
+            const met = count(police) >= required;
+            const row = text('div', 'activity' + (met ? ' active' : ''), '');
+            const details = text('div', '', '');
+            details.append(text('strong', '', labels[id] || title(id)), text('small', '', `${required} police required`));
+            row.append(text('span', 'activity-icon', '◇'), details, text('span', 'status', met ? 'Met' : 'Waiting'));
+            activityList.append(row);
         });
+        if (!activityList.children.length) activityList.append(text('p', 'empty', 'No robberies configured.'));
     }
 
     function updateTime() {
         const minutes = Math.max(0, Math.floor((Date.now() - sessionStart) / 60000));
         document.getElementById('playtime').textContent = String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
     }
-
+    function close() {
+        if (!board.classList.contains('open')) return;
+        fetch(`https://${GetParentResourceName()}/close`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).catch(() => {});
+    }
+    document.getElementById('close').addEventListener('click', close);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' || event.key === 'F10') {
+            event.preventDefault();
+            close();
+        }
+    });
     window.addEventListener('message', event => {
         const data = event.data || {};
         if (data.type === 'toggle') {
@@ -38,10 +66,9 @@
             document.getElementById('players').textContent = count(data.data.players);
             document.getElementById('admins').textContent = count(data.data.admins);
         } else if (data.type === 'updatePlayerJobs') {
-            updateJobs(data.jobs, data.requirements);
+            updateLists(data.factions, data.police, data.requirements, data.robberyLabels);
         }
     });
-    updateJobs({}, defaults);
     updateTime();
     setInterval(updateTime, 60000);
 })();

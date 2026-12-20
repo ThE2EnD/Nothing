@@ -1,18 +1,48 @@
 local ESX = nil
 local visible = false
+local focused = false
 local lastFetch = 0
-local jobs = {ems = 0, police = 0, mechanic = 0, weazel = 0, sheriff = 0, taxi = 0}
+local lastPlayers = {}
 
 local function updatePlayerTable(players)
-    local counts = {ems = 0, police = 0, mechanic = 0, weazel = 0, sheriff = 0, taxi = 0}
-    for _, player in pairs(players or {}) do
-        local job = player.job == 'ambulance' and 'ems' or player.job
-        if job and counts[job] ~= nil then
-            counts[job] = counts[job] + 1
+    lastPlayers = players or {}
+    local factions, indexes = {}, {}
+    local function ensure(kind, name, label)
+        if not name or name == '' or name == 'unemployed' or name == 'nojob' or name == 'nogang' then return nil end
+        local key = kind .. ':' .. name
+        if not indexes[key] then
+            local entry = {kind = kind, name = name, label = label or name, count = 0}
+            factions[#factions + 1] = entry
+            indexes[key] = entry
         end
+        return indexes[key]
     end
-    jobs = counts
-    SendNUIMessage({type = 'updatePlayerJobs', jobs = jobs, requirements = Config.PoliceRequirements})
+    for _, faction in ipairs(Config.Factions or {}) do
+        ensure(faction.kind or 'job', faction.name, faction.label)
+    end
+    local police = 0
+    for _, player in pairs(lastPlayers) do
+        local job = ensure('job', player.job, player.jobLabel)
+        if job then job.count = job.count + 1 end
+        local gang = ensure('gang', player.gang, player.gangLabel)
+        if gang then gang.count = gang.count + 1 end
+        if player.job == 'police' then police = police + 1 end
+    end
+    SendNUIMessage({type = 'updatePlayerJobs', factions = factions, police = police,
+        requirements = Config.PoliceRequirements, robberyLabels = Config.RobberyLabels})
+end
+
+local function setDisplayed(show)
+    if focused ~= show then
+        focused = show
+        SetNuiFocus(show, show)
+    end
+    SendNUIMessage({type = 'toggle', action = show})
+end
+
+local function closeScoreboard()
+    visible = false
+    setDisplayed(false)
 end
 
 local function refresh()
@@ -34,37 +64,36 @@ CreateThread(function()
 end)
 
 RegisterCommand('scoreboard', function()
-    if not ESX then return end
+    if visible then closeScoreboard(); return end
+    if not ESX or IsPauseMenuActive() then return end
     local playerData = ESX.GetPlayerData() or {}
-    if playerData.IsDead == 1 then return end
-    visible = not visible
-    SendNUIMessage({type = 'toggle', action = visible and not IsPauseMenuActive()})
-    if visible then
-        SendNUIMessage({type = 'updatePlayerJobs', jobs = jobs, requirements = Config.PoliceRequirements})
-        refresh()
-    end
+    if playerData.IsDead == 1 or playerData.IsDead == true then return end
+    visible = true
+    updatePlayerTable(lastPlayers)
+    setDisplayed(true)
+    refresh()
 end, false)
 RegisterKeyMapping('scoreboard', 'Toggle scoreboard', 'keyboard', 'F10')
 
+RegisterNUICallback('close', function(_, cb)
+    closeScoreboard()
+    cb({ok = true})
+end)
+
 CreateThread(function()
-    local wasPaused = false
     while true do
         if visible then
-            local paused = IsPauseMenuActive()
-            if paused ~= wasPaused then
-                wasPaused = paused
-                SendNUIMessage({type = 'toggle', action = not paused})
-            end
-            if GetGameTimer() - lastFetch >= math.max(1000, tonumber(Config.RefreshInterval) or 60000) then
-                refresh()
-            end
-            Wait(500)
-        else
-            wasPaused = false
-            Wait(500)
+            local show = not IsPauseMenuActive()
+            if focused ~= show then setDisplayed(show) end
+            if GetGameTimer() - lastFetch >= math.max(1000, tonumber(Config.RefreshInterval) or 60000) then refresh() end
         end
+        Wait(500)
     end
 end)
 
 RegisterNetEvent('A-Dev_scoreboard:updateConnectedPlayers')
 AddEventHandler('A-Dev_scoreboard:updateConnectedPlayers', updatePlayerTable)
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource == GetCurrentResourceName() then SetNuiFocus(false, false) end
+end)
