@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scoreboard</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <main id="scoreboard" class="overlay" aria-hidden="true">
+    <div class="panel">
+      <header class="header">
+        <div class="brand"><span class="brand-dot"></span><div><div class="eyebrow">NEXVAN ROLEPLAY <span class="separator">/</span> COMMUNITY</div><h1>Server overview</h1><p>A quick look at what's happening in the city.</p></div></div>
+        <div class="key-hint"><kbd>F10</kbd><span>TO CLOSE</span></div>
+      </header>
+      <div class="content">
+        <div class="section-heading"><div><span class="section-index">01 / OVERVIEW</span><h2>The city, at a glance.</h2></div><span class="live"><span></span> LIVE</span></div>
+        <section class="metrics" aria-label="Server overview">
+          <article class="metric"><div class="metric-top"><span>ONLINE PLAYERS</span><span class="metric-icon">↗</span></div><strong id="players">—</strong><small>Connected to the city</small></article>
+          <article class="metric"><div class="metric-top"><span>ADMINS ONLINE</span><span class="metric-icon">✦</span></div><strong id="admins">—</strong><small>Staff currently online</small></article>
+          <article class="metric"><div class="metric-top"><span>SESSION TIME</span><span class="metric-icon">◷</span></div><strong id="playtime">00:00</strong><small>Since scoreboard started</small></article>
+        </section>
+        <div class="columns">
+          <section class="section-card"><div class="card-heading"><div><span class="section-index">02 / CITY SERVICES</span><h2>On duty</h2><p>Current service availability</p></div><span class="heading-icon">✳</span></div>
+            <div class="service-list">
+              <div class="service" data-job="police"><span class="service-icon">✦</span><span class="service-name">Police</span><span class="service-count">0</span><span class="status">Offline</span></div>
+              <div class="service" data-job="ems"><span class="service-icon">✚</span><span class="service-name">Medical</span><span class="service-count">0</span><span class="status">Offline</span></div>
+              <div class="service" data-job="mechanic"><span class="service-icon">⚙</span><span class="service-name">Mechanic</span><span class="service-count">0</span><span class="status">Offline</span></div>
+              <div class="service" data-job="taxi"><span class="service-icon">↗</span><span class="service-name">Taxi</span><span class="service-count">0</span><span class="status">Offline</span></div>
+              <div class="service" data-job="weazel"><span class="service-icon">◉</span><span class="service-name">Weazel News</span><span class="service-count">0</span><span class="status">Offline</span></div>
+              <div class="service" data-job="sheriff"><span class="service-icon">★</span><span class="service-name">Sheriff</span><span class="service-count">0</span><span class="status">Offline</span></div>
+            </div>
+          </section>
+          <section class="section-card"><div class="card-heading"><div><span class="section-index">03 / ACTIVITIES</span><h2>Police requirements</h2><p>Based on police online, not robbery cooldowns</p></div><span class="heading-icon">⌁</span></div>
+            <div class="activity-list">
+              <div class="activity" data-activity="shop"><span class="activity-icon">▦</span><div><strong>Store robbery</strong><small></small></div><span class="status">Waiting</span></div>
+              <div class="activity" data-activity="car"><span class="activity-icon">◇</span><div><strong>Car robbery</strong><small></small></div><span class="status">Waiting</span></div>
+              <div class="activity" data-activity="jewelry"><span class="activity-icon">✧</span><div><strong>Jewelry store</strong><small></small></div><span class="status">Waiting</span></div>
+              <div class="activity" data-activity="bank"><span class="activity-icon">▥</span><div><strong>Bank robbery</strong><small></small></div><span class="status">Waiting</span></div>
+              <div class="activity" data-activity="life"><span class="activity-icon">◈</span><div><strong>Lifeinvader</strong><small></small></div><span class="status">Waiting</span></div>
+              <div class="activity" data-activity="cbank"><span class="activity-icon">▤</span><div><strong>Central bank</strong><small></small></div><span class="status">Waiting</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer><span><span class="footer-dot"></span> CITY SERVICES &amp; ACTIVITY STATUS</span><span>PRESS <b>F10</b> TO CLOSE</span></footer>
+    </div>
+  </main>
+  <script src="assets/js/script.js"></script>
+</body>
+</html>
