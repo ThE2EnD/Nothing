@@ -78,9 +78,24 @@ AddEventHandler('Cx_streetlabel:inNCZ', function(state)
 end)
 
 CreateThread(function()
-    SendNUIMessage({type = 'configure', left = Config.LeftPercent, bottom = Config.BottomPercent})
+    local lastPosition = nil
     if not Config.RequirePhone then setGpsStatus(true) end
     while true do
+        local left = tonumber(Config.LeftPercent) or 17.0
+        local bottom = tonumber(Config.BottomPercent) or 4.0
+        if Config.AnchorToMinimap ~= false then
+            local aspect = GetAspectRatio(false)
+            if not aspect or aspect <= 0 then aspect = 16.0 / 9.0 end
+            local safeMargin = (1.0 - GetSafeZoneSize()) * 50.0
+            local mapWidth = (tonumber(Config.MinimapWidthPercent) or 15.0) * (16.0 / 9.0) / aspect
+            left = safeMargin + mapWidth + (tonumber(Config.GapPercent) or 0.7)
+            bottom = safeMargin + bottom
+        end
+        local position = string.format('%.3f:%.3f', left, bottom)
+        if position ~= lastPosition then
+            SendNUIMessage({type = 'configure', left = left, bottom = bottom})
+            lastPosition = position
+        end
         local active = isLoaded and not IsPauseMenuActive() and not isHidden
         local message = {type = 'streetLabel:MSG', active = active}
         if active then
