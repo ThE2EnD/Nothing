@@ -16,3 +16,9 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 13px
 ::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { border-radius: 8px; background: rgba(255,255,255,.14); }
 @media (max-width: 650px) { .overlay { padding: 10px; }.header, .content { padding-left: 16px; padding-right: 16px; }.columns { grid-template-columns: 1fr; }.metrics { gap: 6px; }.metric { padding: 10px; }.metric strong { font-size: 20px; }.key-hint span, footer span:last-child { display: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+/* Mouse-friendly controls and long faction/robbery lists. */
+.header-actions { display: flex; align-items: center; gap: 12px; }
+.close-button { width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: rgba(255,255,255,.05); color: #cfd3e6; font: 22px/1 'Segoe UI', sans-serif; cursor: pointer; }
+.close-button:hover, .close-button:focus-visible { background: rgba(124,92,255,.3); color: #fff; outline: 2px solid #7c5cff; }
+.service-details { flex: 1; min-width: 0; }.service-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.service-type { display: block; margin-top: 3px; color: #747b99; font-size: 9px; letter-spacing: .6px; }
+.empty { margin: 0; padding: 14px; color: #8d93ad; font-size: 12px; text-align: center; }
