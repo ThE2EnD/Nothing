@@ -8,11 +8,19 @@
 </head>
 <body>
   <main id="hud" class="hidden" aria-label="Vehicle status">
-    <div class="speed-row">
-      <div class="speed"><span id="speed">0</span><span id="unit">KM/H</span></div>
-      <div class="gear"><span>GEAR</span><strong id="gear">N</strong></div>
+    <div class="cluster">
+      <svg class="dial" viewBox="0 0 200 176" aria-label="Engine RPM" role="img">
+        <defs><linearGradient id="dial-gradient" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#7c5cff"/><stop offset="1" stop-color="#00c8ff"/></linearGradient></defs>
+        <path class="dial-ticks" pathLength="100" d="M 30 143 A 80 80 0 1 1 170 143"/>
+        <path class="dial-track" pathLength="100" d="M 36 140 A 73 73 0 1 1 164 140"/>
+        <path id="rpm" class="dial-rpm" pathLength="100" d="M 36 140 A 73 73 0 1 1 164 140"/>
+      </svg>
+      <div class="readout">
+        <span class="rpm-label">RPM</span>
+        <div class="speed"><span id="speed">0</span><span id="unit">KM/H</span></div>
+        <div class="gear"><span>GEAR</span><strong id="gear">N</strong></div>
+      </div>
     </div>
-    <div class="rpm-track" aria-label="Engine RPM"><div id="rpm" class="rpm-fill"></div></div>
     <div class="stats">
       <div class="stat" id="fuel-stat"><div class="label"><span>FUEL</span><strong id="fuel-value">--</strong></div><div class="track"><div id="fuel" class="fill fuel"></div></div></div>
       <div class="stat" id="engine-stat"><div class="label"><span>ENGINE</span><strong id="engine-value">--</strong></div><div class="track"><div id="engine" class="fill engine"></div></div></div>

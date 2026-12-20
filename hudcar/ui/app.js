@@ -17,7 +17,7 @@
             byId('speed').textContent = Math.max(0, Math.round(Number(data.speed) || 0));
             byId('unit').textContent = data.unit === 'mph' ? 'MPH' : 'KM/H';
             byId('gear').textContent = data.gear == null ? 'N' : String(data.gear);
-            byId('rpm').style.width = clamp(data.rpm) + '%';
+            byId('rpm').style.strokeDashoffset = String(100 - clamp(data.rpm));
             setStat('fuel', data.fuel);
             setStat('engine', data.engine);
             setStat('body', data.body);

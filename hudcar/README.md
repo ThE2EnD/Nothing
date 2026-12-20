@@ -1,6 +1,6 @@
 # Compact vehicle HUD
 
-A lightweight vehicle HUD styled to match the status resource. It appears in a vehicle and hides on exit or while the pause menu is open. It shows speed, gear, RPM, fuel, engine condition and body condition. Low fuel or condition (20% or below) turns red; the engine-off message reflects the vehicle's engine state.
+A lightweight vehicle HUD styled to match the status resource. It appears in a vehicle and hides on exit or while the pause menu is open. Its instrument-cluster display shows speed, gear, an RPM arc, fuel, engine condition and body condition. Low fuel or condition (20% or below) turns red; the engine-off message reflects the vehicle's engine state.
 
 ## Installation
 
