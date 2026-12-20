@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; color: #e8eaf2; user-select: none; }
+#hud { position: absolute; top: 2.1vw; right: 1vw; width: 320px; max-width: calc(100vw - 24px); overflow: hidden; border: 1px solid rgba(255,255,255,.08); border-radius: 16px; background: linear-gradient(160deg, rgba(24,27,42,.96), rgba(11,13,23,.96)); box-shadow: 0 16px 45px rgba(0,0,0,.5), 0 0 0 1px rgba(124,92,255,.15); transition: opacity .3s ease; }
+.hud-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.06); background: linear-gradient(90deg, rgba(124,92,255,.18), rgba(0,200,255,.06)); }
+.brand, .identity-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #7c5cff, #00c8ff); box-shadow: 0 0 14px #7c5cff; }
+.brand strong, .brand small, .eyebrow { display: block; }
+.brand strong { font-size: 12px; letter-spacing: 2px; }
+.brand small, .eyebrow { color: #8d93ad; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.brand small { margin-top: 3px; }
+.ping { display: flex; align-items: center; gap: 5px; padding: 6px 8px; border-radius: 20px; background: rgba(46,213,115,.12); color: #2ed573; font-size: 11px; font-weight: 700; }
+.ping.medium { color: #ffb142; background: rgba(255,177,66,.12); }.ping.bad { color: #ff6478; background: rgba(255,100,120,.12); }
+.ping-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 7px currentColor; }.ping small { font-size: 9px; opacity: .7; }
+.identity { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 14px 16px 12px; }
+.avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 11px; background: linear-gradient(135deg, #7c5cff, #00c8ff); color: white; font-size: 17px; }
+.identity-text { min-width: 0; }.identity strong { display: block; margin-top: 3px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.cash { min-width: 0; text-align: right; }.cash strong { color: #7ce5ae; }
+.vitals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 12px 12px; }
+.vital { min-width: 0; padding: 10px; border: 1px solid rgba(255,255,255,.05); border-radius: 11px; background: rgba(255,255,255,.035); }
+.vital-label { display: flex; align-items: center; gap: 5px; font-size: 9px; font-weight: 700; letter-spacing: .6px; color: #aab0c8; }.vital-label strong { margin-left: auto; color: #e8eaf2; font-size: 10px; letter-spacing: 0; }
+.vital-icon { font-size: 12px; line-height: 1; }.health-icon { color: #ff6d83; }.armor-icon { color: #a890ff; }.hunger-icon { color: #ffba69; }.thirst-icon { color: #51ceff; }
+.track { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 6px; background: rgba(255,255,255,.08); }.fill { height: 100%; width: 0; border-radius: inherit; transition: width .35s ease; }.health-fill { background: linear-gradient(90deg,#e75572,#ff8991); }.armor-fill { background: linear-gradient(90deg,#7c5cff,#aa8cff); }.hunger-fill { background: linear-gradient(90deg,#e89b49,#ffd477); }.thirst-fill { background: linear-gradient(90deg,#4594ee,#55d6f7); }
+.roles { display: grid; gap: 6px; padding: 0 12px 12px; }.role { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 10px; border: 1px solid rgba(255,255,255,.05); border-radius: 10px; background: rgba(255,255,255,.025); }.role[hidden] { display: none; }.role img { width: 30px; height: 30px; object-fit: contain; border-radius: 7px; }.role div { min-width: 0; flex: 1; }.role strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 11px; }.role-grade { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #aab0c8; font-size: 10px; }
+#hud.compact { width: 250px; }.compact .full-only { display: none; }.compact .vitals { padding: 10px; }
+.vital.low .vital-icon { animation: pulse 1s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
