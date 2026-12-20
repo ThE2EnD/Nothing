@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main id="hud" aria-label="Player status">
+  <main id="hud" class="compact" aria-label="Player status">
     <header class="hud-header full-only">
       <div class="brand"><span class="brand-dot"></span><div><strong>NEXVAN RP</strong><small>PLAYER STATUS</small></div></div>
       <div class="ping" id="player-ping"><span class="ping-dot"></span><span id="ping">--</span><small>MS</small></div>
@@ -19,8 +19,8 @@
     <section class="vitals" aria-label="Vitals">
       <div class="vital" id="health-vital"><div class="vital-label"><span class="vital-icon health-icon">♥</span><span>HEALTH</span><strong id="health-value">100%</strong></div><div class="track"><div id="health" class="fill health-fill"></div></div></div>
       <div class="vital" id="armor-vital"><div class="vital-label"><span class="vital-icon armor-icon">◆</span><span>ARMOR</span><strong id="armor-value">0%</strong></div><div class="track"><div id="armor" class="fill armor-fill"></div></div></div>
-      <div class="vital full-only" id="hunger-vital"><div class="vital-label"><span class="vital-icon hunger-icon">●</span><span>HUNGER</span><strong id="hunger-value">100%</strong></div><div class="track"><div id="hunger" class="fill hunger-fill"></div></div></div>
-      <div class="vital full-only" id="thirst-vital"><div class="vital-label"><span class="vital-icon thirst-icon">●</span><span>THIRST</span><strong id="thirst-value">100%</strong></div><div class="track"><div id="thirst" class="fill thirst-fill"></div></div></div>
+      <div class="vital" id="hunger-vital"><div class="vital-label"><span class="vital-icon hunger-icon">●</span><span>HUNGER</span><strong id="hunger-value">100%</strong></div><div class="track"><div id="hunger" class="fill hunger-fill"></div></div></div>
+      <div class="vital" id="thirst-vital"><div class="vital-label"><span class="vital-icon thirst-icon">●</span><span>THIRST</span><strong id="thirst-value">100%</strong></div><div class="track"><div id="thirst" class="fill thirst-fill"></div></div></div>
     </section>
     <section class="roles full-only" aria-label="Affiliations">
       <div class="role" id="player-job" hidden><img id="job-img" src="img/logo/jobs/nojob.png" alt=""><div><span class="eyebrow">OCCUPATION</span><strong id="job-name"></strong></div><span class="role-grade" id="job-grade"></span></div>

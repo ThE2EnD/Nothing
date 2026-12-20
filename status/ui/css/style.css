@@ -20,6 +20,14 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background:
 .vital-icon { font-size: 12px; line-height: 1; }.health-icon { color: #ff6d83; }.armor-icon { color: #a890ff; }.hunger-icon { color: #ffba69; }.thirst-icon { color: #51ceff; }
 .track { height: 5px; margin-top: 9px; overflow: hidden; border-radius: 6px; background: rgba(255,255,255,.08); }.fill { height: 100%; width: 0; border-radius: inherit; transition: width .35s ease; }.health-fill { background: linear-gradient(90deg,#e75572,#ff8991); }.armor-fill { background: linear-gradient(90deg,#7c5cff,#aa8cff); }.hunger-fill { background: linear-gradient(90deg,#e89b49,#ffd477); }.thirst-fill { background: linear-gradient(90deg,#4594ee,#55d6f7); }
 .roles { display: grid; gap: 6px; padding: 0 12px 12px; }.role { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 8px 10px; border: 1px solid rgba(255,255,255,.05); border-radius: 10px; background: rgba(255,255,255,.025); }.role[hidden] { display: none; }.role img { width: 30px; height: 30px; object-fit: contain; border-radius: 7px; }.role div { min-width: 0; flex: 1; }.role strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; font-size: 11px; }.role-grade { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #aab0c8; font-size: 10px; }
-#hud.compact { width: 250px; }.compact .full-only { display: none; }.compact .vitals { padding: 10px; }
+/* Minimal overlay: four small readable indicators without a large panel. */
+#hud.compact { width: 190px; max-width: calc(100vw - 24px); border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.compact .full-only { display: none; }
+.compact .vitals { padding: 0; gap: 5px; }
+.compact .vital { padding: 6px 7px; border: 0; border-radius: 6px; background: rgba(11,13,23,.55); }
+.compact .vital-label { gap: 4px; font-size: 8px; }
+.compact .vital-label strong { font-size: 9px; }
+.compact .vital-icon { font-size: 10px; }
+.compact .track { margin-top: 5px; height: 3px; background: rgba(255,255,255,.18); }
 .vital.low .vital-icon { animation: pulse 1s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
