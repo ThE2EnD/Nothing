@@ -212,6 +212,12 @@ AddEventHandler('sr:toggleHUD', function()
 end)
 
 
+-- Give players a way to completely hide the HUD without another resource.
+RegisterCommand('hud', function()
+	TriggerEvent('sr:toggleHUD')
+end, false)
+
+
 RegisterNetEvent('status:updatePing')
 AddEventHandler('status:updatePing', function(ping)
   SendNUIMessage({action = "ping", value = ping})
