@@ -1,6 +1,6 @@
 # Modern status HUD
 
-This is the `status.zip` resource with a redesigned HUD matching the dark, purple-and-blue ESX menus. It retains the existing ESX events, job/gang data, cash, ping and status integrations. The HUD starts in a small, translucent compact view with health, armor, hunger and thirst. The existing HUD toggle (control 243, usually the tilde key) switches between compact and full views. Use `/hud` to hide or show the HUD completely; the pause menu and `sr:toggleHUD` still control visibility.
+This is the `status.zip` resource with a redesigned HUD matching the dark, purple-and-blue ESX menus. It retains the existing ESX events, job/gang data, cash, ping and status integrations. The HUD starts in a small, low-opacity compact view showing health, armor, hunger, thirst, player and cash details, ping, and any active job or gang. The existing HUD toggle (control 243, usually the tilde key) switches between compact and full views. The pause menu and `sr:toggleHUD` still control visibility.
 
 ## Install
 
