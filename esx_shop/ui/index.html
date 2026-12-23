@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="shop" class="shop hidden" aria-label="Shop" aria-hidden="true">
+    <header class="header">
+      <div class="brand"><span class="dot"></span><div><span class="eyebrow">NEXVAN ROLEPLAY / MARKET</span><h1 id="shop-title">Shop</h1><p>Everything you need, in one place.</p></div></div>
+      <button id="close" class="icon-button" type="button" aria-label="Close shop">×</button>
+    </header>
+    <div class="toolbar"><div><span class="section-label">INVENTORY</span><strong id="item-count">0 items</strong></div><span class="single">1 ITEM PER PURCHASE</span></div>
+    <div class="search-wrap"><label class="search-label" for="search">Search items</label><input id="search" type="search" placeholder="Search items..." autocomplete="off"></div>
+    <div id="items" class="items" aria-live="polite"></div>
+    <footer><span>SELECT AN ITEM TO PURCHASE</span><button id="exit" type="button">Close <kbd>ESC</kbd></button></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
