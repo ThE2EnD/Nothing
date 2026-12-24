@@ -27,7 +27,9 @@ Config.ServiceLocations = {
 	{ type = "gardening", coords = vector3(1742.4353027344,2541.1435546875,45.564975738525) },
 	{ type = "gardening", coords = vector3(1739.6361083984,2563.2924804688,45.565029144287) },
 	{ type = "gardening", coords = vector3(1699.5581054688,2518.2888183594,45.56489944458) },
-	{ type = "gardening", coords = vector3(1703.0610351562,2549.5341796875,45.56489944458) }
+	{ type = "gardening", coords = vector3(1703.0610351562,2549.5341796875,45.56489944458) },
+	{ type = "cleaning", coords = vector3(1725.70,2521.80,45.56) },
+	{ type = "gardening", coords = vector3(1750.50,2543.00,45.56) }
 }
 
 -- Uniforms

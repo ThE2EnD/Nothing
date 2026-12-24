@@ -26,10 +26,28 @@ local DisableActions = false
 local availableActions = {}
 local coolingDown = {}
 local isWorking = false
+local currentWork = nil
 local sessionId = 0
 local workId = 0
 local releasePending = false
 local vassoumodel = "prop_tool_broom"
+
+
+-- Always release the ped and delete the prop, including on reassignment/stop.
+local function clearWork()
+    local work = currentWork
+    currentWork = nil
+    isWorking = false
+    if not work then return end
+    if DoesEntityExist(work.ped) then
+        FreezeEntityPosition(work.ped, false)
+        if not IsEntityDead(work.ped) then ClearPedTasks(work.ped) end
+    end
+    if work.broom and DoesEntityExist(work.broom) then
+        DetachEntity(work.broom, true, true)
+        DeleteEntity(work.broom)
+    end
+end
 
 function dpemote(state)
 	TriggerEvent("dpemote:enable",state)
@@ -40,6 +58,7 @@ AddEventHandler("HR_Comserv:TimeToFingerYourSelf", function(Actions)
     TriggerEvent('handappstate',false)
     dpemote(false)
     local playerPed = PlayerPedId()
+    clearWork()
     sessionId = sessionId + 1
     local thisSession = sessionId
     workId = workId + 1
@@ -93,7 +112,7 @@ AddEventHandler('HR_Comserv:ReleaseMe', function()
             CurrentActions = 0
             sessionId = sessionId + 1
             workId = workId + 1
-            isWorking = false
+            clearWork()
             availableActions = {}
             coolingDown = {}
             ESX.Game.Teleport(PlayerPedId(), Config.ReleaseLocation)
@@ -110,49 +129,107 @@ local function startAction(action, thisSession)
     if isWorking or not IsJailed or sessionId ~= thisSession then return end
     isWorking = true
     workId = workId + 1
-    local thisWork = workId
+    local ped = PlayerPedId()
+    local work = {
+        id = workId, ped = ped, action = action, elapsed = 0,
+        duration = action.type == 'gardening' and 12000 or 10000,
+        lastTick = GetGameTimer(), lastAttempt = -10000,
+        animReady = action.type ~= 'cleaning', wasPlaying = false
+    }
+    currentWork = work
     coolingDown[action] = true
     FillActionTable()
     DisableActions = true
     ESX.ShowNotification("~y~~h~Kar Baghi Mande: ~g~" .. math.max(0, CurrentActions - 1))
+    FreezeEntityPosition(ped, true)
 
-    local playerPed = PlayerPedId()
-    local duration = action.type == 'gardening' and 12000 or 10000
-    local broom = nil
     if action.type == 'cleaning' then
-        local coords = GetOffsetFromEntityInWorldCoords(playerPed, 0.0, 0.0, -5.0)
-        broom = ESX.Game.SpawnObject(GetHashKey(vassoumodel), vector3(coords.x, coords.y, coords.z))
+        local coords = GetOffsetFromEntityInWorldCoords(ped, 0.0, 0.0, -5.0)
+        work.broom = ESX.Game.SpawnObject(GetHashKey(vassoumodel), vector3(coords.x, coords.y, coords.z))
         ESX.Streaming.RequestAnimDict('amb@world_human_janitor@male@idle_a', function()
-            if sessionId ~= thisSession or workId ~= thisWork or not isWorking then return end
-            TaskPlayAnim(playerPed, 'amb@world_human_janitor@male@idle_a', 'idle_a', 8.0, -8.0, -1, 0, 0, false, false, false)
-            if broom and DoesEntityExist(broom) then
-                AttachEntityToEntity(broom, playerPed, GetPedBoneIndex(playerPed, 28422), -0.005, 0.0, 0.0, 360.0, 360.0, 0.0, 1, 1, 0, 1, 0, 1)
+            if currentWork ~= work or sessionId ~= thisSession then return end
+            work.animReady = true
+            if work.broom and DoesEntityExist(work.broom) then
+                AttachEntityToEntity(work.broom, ped, GetPedBoneIndex(ped, 28422), -0.005, 0.0, 0.0, 360.0, 360.0, 0.0, 1, 1, 0, 1, 0, 1)
             end
         end)
-    elseif action.type == 'gardening' then
-        TaskStartScenarioInPlace(playerPed, 'world_human_gardener_plant', 0, false)
     end
 
-    SetTimeout(duration, function()
-        if broom and DoesEntityExist(broom) then
-            DetachEntity(broom, true, true)
-            DeleteEntity(broom)
-        end
-        if not IsJailed or sessionId ~= thisSession or workId ~= thisWork then return end
-        ClearPedTasks(playerPed)
-        isWorking = false
-        DisableActions = false
-        CurrentActions = math.max(0, CurrentActions - 1)
-        TriggerServerEvent('HR_Comserv:MyActionIsDone')
-        local delay = math.max(0, tonumber(Config.MarkerCooldownSeconds) or 30) * 1000
-        SetTimeout(delay, function()
-            if IsJailed and sessionId == thisSession then
+    Citizen.CreateThread(function()
+        while IsJailed and sessionId == thisSession and currentWork == work do
+            Citizen.Wait(0)
+            if not IsJailed or sessionId ~= thisSession or currentWork ~= work then break end
+            DisableAllControlActions(0)
+            -- Keep camera and voice available, but block movement, combat and emotes.
+            EnableControlAction(0, 1, true)
+            EnableControlAction(0, 2, true)
+            EnableControlAction(0, 249, true)
+            DisablePlayerFiring(PlayerId(), true)
+
+            local now = GetGameTimer()
+            local elapsed = math.max(0, math.min(250, now - work.lastTick))
+            work.lastTick = now
+            if PlayerPedId() ~= ped or not DoesEntityExist(ped) or IsEntityDead(ped) then
+                clearWork()
                 coolingDown[action] = nil
                 FillActionTable()
+                break
             end
-        end)
+            local distance = GetDistanceBetweenCoords(GetEntityCoords(ped), action.coords, true)
+            if distance > 2.5 then
+                -- Teleports/forced movement cannot complete a task at a distance.
+                clearWork()
+                coolingDown[action] = nil
+                FillActionTable()
+                break
+            end
+
+            if not IsPauseMenuActive() then
+                local playing = false
+                if action.type == 'cleaning' then
+                    playing = IsEntityPlayingAnim(ped, 'amb@world_human_janitor@male@idle_a', 'idle_a', 3)
+                elseif action.type == 'gardening' then
+                    playing = IsPedUsingScenario(ped, 'world_human_gardener_plant')
+                end
+                if playing then
+                    if work.wasPlaying then work.elapsed = work.elapsed + elapsed end
+                    work.wasPlaying = true
+                else
+                    -- An interruption restarts the animation and its progress.
+                    work.elapsed = 0
+                    work.wasPlaying = false
+                    if work.animReady and now - work.lastAttempt >= 750 then
+                        work.lastAttempt = now
+                        if action.type == 'cleaning' then
+                            TaskPlayAnim(ped, 'amb@world_human_janitor@male@idle_a', 'idle_a', 8.0, -8.0, -1, 1, 0, false, false, false)
+                        elseif action.type == 'gardening' then
+                            TaskStartScenarioInPlace(ped, 'world_human_gardener_plant', 0, false)
+                        end
+                    end
+                end
+            end
+
+            if work.elapsed >= work.duration then
+                clearWork()
+                DisableActions = false
+                CurrentActions = math.max(0, CurrentActions - 1)
+                TriggerServerEvent('HR_Comserv:MyActionIsDone')
+                local delay = math.max(0, tonumber(Config.MarkerCooldownSeconds) or 30) * 1000
+                SetTimeout(delay, function()
+                    if IsJailed and sessionId == thisSession then
+                        coolingDown[action] = nil
+                        FillActionTable()
+                    end
+                end)
+                break
+            end
+        end
     end)
 end
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource == GetCurrentResourceName() then clearWork() end
+end)
 
 function StartJail(thisSession)
     Citizen.CreateThread(function()
