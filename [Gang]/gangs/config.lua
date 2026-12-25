@@ -35,3 +35,12 @@ Config.SharedCrafting = {
         snspistol = {label = 'SNS pistol', kind = 'weapon', item = 'WEAPON_SNSPISTOL', count = 1, materials = {iron = 8, wood = 4}}
     }
 }
+
+-- Second shared station; example materials can be changed to match your economy.
+Config.SharedSmgCrafting = {
+    position = {x = 1522.6163, y = 6329.2085, z = 24.6069, heading = 330.0367},
+    durationMs = 10000,
+    recipes = {
+        smg = {label = 'SMG', kind = 'weapon', item = 'WEAPON_SMG', count = 1, materials = {iron = 25, wood = 12}}
+    }
+}
