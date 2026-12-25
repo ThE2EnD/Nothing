@@ -194,6 +194,28 @@ end, function(source, args, user)
 end)
 
 
+-- Set a gang crafting location without using the /changegangdata option parser.
+TriggerEvent('es:addAdminCommand', 'changegangdatacraft', 20, function(source, args, user)
+    local player = ESX.GetPlayerFromId(source)
+    if not player or not player.get('aduty') then
+        TriggerClientEvent('chat:addMessage', source, {args = {'^1SYSTEM', 'You must be on duty.'}})
+        return
+    end
+    local gang = args[1]
+    if not gang or not ESX.DoesGangExist(gang, 6) then
+        TriggerClientEvent('chat:addMessage', source, {args = {'^1SYSTEM', 'Usage: /changegangdatacraft GangName (gang must exist with rank 6).'}})
+        return
+    end
+    local pos = player.coords
+    if not pos or not pos.x or not pos.y or not pos.z then
+        TriggerClientEvent('chat:addMessage', source, {args = {'^1SYSTEM', 'Your position is unavailable; try again.'}})
+        return
+    end
+    TriggerEvent('gangs:changeGangData', gang, 'craft', {x = pos.x, y = pos.y, z = pos.z - 1.0}, source)
+end, function(source, args, user)
+    TriggerClientEvent('chat:addMessage', source, {args = {'^1SYSTEM', 'Insufficient Permissions.'}})
+end, {help = 'Set a gang crafting location at your position', params = {{name = 'GangName', help = 'Exact gang name'}}})
+
 TriggerEvent('es:addAdminCommand', 'changegangdata', 20, function(source, args, user)
 	local _source = source
 	local xPlayer = ESX.GetPlayerFromId(_source)
