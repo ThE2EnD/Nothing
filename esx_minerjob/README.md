@@ -1,0 +1,11 @@
+# ESX miner job
+
+This is a repaired copy of the supplied resource. Back up and replace your old `esx_minerjob` resource; do not run both copies. Start it after your legacy `essentialmode`/ESX, `mysql-async`, `esx_skin`, `skinchanger`, and ESX menu resources. Server-side entity coordinates must be available (OneSync); otherwise location checks fail closed. Restart the resource after installing.
+
+The resource expects a job named `miner` and inventory items `washed_stone`, `cuched_iron` (spelling preserved from the original), `stone`, and `iron` to already exist in your database and inventory. No SQL schema was supplied in the original archive: create these using your server's existing job and item schema. It also uses the `utillitruck3` vehicle. Sale prices, locations, chance, processing time, transaction limit and cooldown are in `config.lua`.
+
+Use the changing room to go on duty, mine stone or iron, process it at the furnace, and sell the finished items at the shop. The server checks job, duty, location, cooldown, recipe, amounts, stock and capacity. Processing takes 30 seconds by default and rechecks location, job, duty, stock and capacity on completion. Location is checked at the beginning and end, not continuously. Clients cannot set prices or choose arbitrary recipes. Configured chance is now a true percentage.
+
+Existing ESX inventories may be customized: capacity checks support `canCarryItem` or legacy item `limit`, and fail closed when neither is available. Server inventory operations are not transactional; integrations that silently fail, yield or use nonstandard APIs require a server-specific adapter before use. Confirm inventory and money behavior with your framework. Duty is resource-local and resets on resource restart or disconnect.
+
+Test in a staging FiveM server: job changes, both mining spots and cooldown, entering/leaving duty, full inventory, processing and leaving the furnace, malformed/negative quantities, sales, reconnecting, deleting/returning the work vehicle, stopping the resource while mining and framework restarts. Mocked server tests are in `tests/server_mock.lua` and can be run from the repository root with Lua 5.4. These tests are not a substitute for an in-game test. No FiveM runtime was available during development; this is not a guarantee that every bug has been found.
