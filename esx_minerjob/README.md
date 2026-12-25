@@ -1,15 +1,21 @@
-# Miner job
+# Davis Quartz miner job
 
-A fresh legacy-ESX miner resource: go on duty at the locker, mine stone or iron, process ore at the furnace, sell the finished minerals and use the work truck. Install this folder as `esx_minerjob`, remove the previous version (including its old manifest and event handlers), and restart the resource. Do not run both versions. Start after `essentialmode`, the ESX menu resources, `esx_skin` and `skinchanger`.
+A quarry-and-desert route for legacy ESX: begin a shift at the quarry office, collect a tipper truck, extract stone and iron, refine it at the quarry and deliver finished minerals to the desert buyer. The map uses distinct job-only blips and color-coded interaction markers. Backspace cancels mining or refining.
 
-## Database and configuration
+**Coordinates and clothing are provisional.** The new locations and outfits have not been verified in-game; ground heights, interiors/MLOs, collisions, truck spawn clearance and clothing component IDs can differ between servers. Verify each point and adjust `config.lua` on a staging server. Blip positions are separately configurable and should be moved with their corresponding stations.
 
-Your existing database must define the `miner` job and the inventory items `washed_stone`, `cuched_iron`, `stone` and `iron`. The spelling `cuched_iron` is intentional for compatibility with the original resource. No schema was supplied; use the job/item schema of your server. Edit `config.lua` for coordinates, item names, recipes, prices, work clothing, percentage chance and durations. Defaults preserve the original locations and prices, with a 3-second mining attempt and 30-second processing action. Recipes convert one raw item into one finished item. Duty resets on disconnect, job change or resource restart.
+## Installation and configuration
 
-Server-side entity coordinates and health must be available (OneSync). Mining and processing are timed on the server, with job, duty, identity, alive state and proximity checked every 500 ms. Cancel using Backspace. The server also checks stock, capacity, allowed recipes, prices and integer amounts. Movement between checks is not monitored continuously. Only miner-owned work vehicles spawned in the current client session can be returned at the garage.
+Install this folder as `esx_minerjob`, remove the previous version (including any old manifest and event handlers) and restart the resource; do not run two versions. Start after `essentialmode`, ESX menu resources, `esx_skin` and `skinchanger`. Server-side entity coordinates and health must be available (OneSync).
 
-ESX inventories vary. Capacity uses `canCarryItem` or the legacy `limit` field; unknown capacity fails closed. Inventory and money methods must be synchronous and reliable. Their standard ESX operations are not a database transaction: custom inventories that yield, reject silently or persist differently need a server-specific atomic adapter. Confirm output and payment behavior on your server before production.
+Your database must already define the `miner` job and inventory items `washed_stone`, `cuched_iron`, `stone` and `iron`. The spelling `cuched_iron` is intentional for compatibility with the original resource. No schema was supplied; use your server's job/item schema.
+
+Defaults are examples: extraction takes 5 seconds and yields one raw unit, with a 20% chance of a second unit if capacity permits. A deposit has an 8-second **per-player** cooldown after an attempt; mine another deposit while it recovers. Refining takes 15 seconds per batch at a one-to-one ratio. Finished stone sells for $450 and iron for $700 per unit. Change chances, cooldown, prices, locations, marker/blip styles, vehicle and outfit in `config.lua` to fit your server economy. Duty and cooldowns reset on disconnect or resource restart.
+
+Mining and refining are server-timed, with job, duty, identity, alive state and proximity checked every 500 ms. The server checks inventory, capacity, recipes, sale prices and integer quantities. Movement between checks is not monitored continuously. Only the work vehicle spawned in the current client session can be returned at the garage.
+
+Inventory capacity uses `canCarryItem` or legacy item `limit`; unknown capacity fails closed. Inventory and money calls must be synchronous and reliable. Standard ESX operations are not transactional; a custom inventory that yields, rejects silently or persists differently needs a server-specific atomic adapter. Verify output and payment behavior before production.
 
 ## Testing
 
-`tests/server_mock.lua` can be run from the repository root with Lua 5.4. It exercises duty, location, action timing/cancellation, input validation, inventory and sales with mocks. It does not simulate FiveM, networking, animations, skins, vehicles, real persistence, or concurrency inside custom inventory methods. No FiveM runtime was available for this rewrite. Test all of those in a staging server before deployment; the tests cannot guarantee that the resource is bug-free.
+Run `lua esx_minerjob/tests/server_mock.lua` from the repository root with Lua 5.4. The mocks cover permissions, location, timed actions, cooldowns, bonus capacity, cancellation and sales. They do not simulate FiveM, networking, terrain, animations, clothing, vehicles or real inventory persistence. No live FiveM testing was available; run a full staging test before deployment.
