@@ -1,10 +1,11 @@
 local checkEntry = VehicleEntryGuard.new(Config)
+local lastControlWarning = nil
 
 local function isControlled(vehicle)
     return not NetworkGetEntityIsNetworked(vehicle) or NetworkHasControlOfEntity(vehicle)
 end
 
-local function correctLaunch(vehicle, velocity)
+local function correctLaunch(vehicle, velocity, reason)
     local vx, vy = velocity.x, velocity.y
     local horizontal = math.sqrt(vx * vx + vy * vy)
     local maximum = math.max(0.0, tonumber(Config.MaxHorizontalAfterFix) or 8.0)
@@ -13,8 +14,12 @@ local function correctLaunch(vehicle, velocity)
         vx, vy = vx * scale, vy * scale
     end
     SetEntityVelocity(vehicle, vx, vy, tonumber(Config.CorrectedVerticalSpeed) or 0.0)
-    if Config.ResetAngularVelocity then SetEntityAngularVelocity(vehicle, 0.0, 0.0, 0.0) end
-    if Config.Debug then print('[vehicle_entry_guard] Dampened a vehicle entry launch.') end
+    if Config.ResetAngularVelocity then
+        -- _SET_ENTITY_ANGULAR_VELOCITY; not available in older game builds.
+        local ok = pcall(Citizen.InvokeNative, 0x8339643499D1222E, vehicle, 0.0, 0.0, 0.0)
+        if not ok and Config.Debug then print('[vehicle_entry_guard] Angular-velocity native unavailable.') end
+    end
+    if Config.Debug then print(('[vehicle_entry_guard] Dampened %s entry impulse.'):format(reason or 'unknown')) end
 end
 
 CreateThread(function()
@@ -26,11 +31,21 @@ CreateThread(function()
         local eligible = valid and not Config.ExcludedClasses[GetVehicleClass(vehicle)]
         if eligible then
             local velocity = GetEntityVelocity(vehicle)
-            local shouldCorrect = checkEntry({
+            local rotation = GetEntityRotationVelocity(vehicle)
+            local spin = math.sqrt(rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z)
+            local shouldCorrect, reason = checkEntry({
                 vehicle = vehicle, eligible = true, controlled = isControlled(vehicle), now = GetGameTimer(),
-                speed = GetEntitySpeed(vehicle), vz = velocity.z
+                speed = GetEntitySpeed(vehicle), vx = velocity.x, vy = velocity.y, vz = velocity.z, spin = spin
             })
-            if shouldCorrect then correctLaunch(vehicle, velocity) end
+            if shouldCorrect then
+                correctLaunch(vehicle, velocity, reason)
+            elseif Config.Debug and reason == 'no_control' then
+                local now = GetGameTimer()
+                if not lastControlWarning or now - lastControlWarning > 2000 then
+                    print('[vehicle_entry_guard] Suspected entry impulse, but another client owns this vehicle.')
+                    lastControlWarning = now
+                end
+            end
         else
             checkEntry({vehicle = nil, eligible = false})
         end
