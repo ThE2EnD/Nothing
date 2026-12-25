@@ -57,5 +57,25 @@ player.identifier='miner-1'; now=20000; Config.BonusChance=100; stock.washed_sto
 handlers['esx_minerjob:mine']('stone',1); tick(); tick(); assert(stock.washed_stone==2) -- bonus
 now=30000; stock.washed_stone=0; limit=1
 handlers['esx_minerjob:mine']('stone',1); tick(); tick(); assert(stock.washed_stone==1) -- bonus cannot overflow
+-- Empty inventory: registered ore with count zero and a valid legacy limit.
+now=40000; Config.BonusChance=0; stock.washed_stone=0; limit=100
+handlers['esx_minerjob:mine']('stone',1); assert(#timers==1); tick(); tick(); assert(stock.washed_stone==1)
+-- Full capacity, absent definition and missing limit must have distinct diagnostics.
+local getItem = player.getInventoryItem
+now=50000; stock.washed_stone=1; limit=1
+handlers['esx_minerjob:mine']('stone',1); assert(#timers==0 and notices[#notices][3]:find('space'))
+esx.Items={washed_stone={limit=100}}
+stock.washed_stone=nil
+handlers['esx_minerjob:mine']('stone',1); assert(#timers==0 and notices[#notices][3]:find('unavailable'))
+esx.Items.washed_stone=nil
+handlers['esx_minerjob:mine']('stone',1); assert(#timers==0 and notices[#notices][3]:find('not registered'))
+stock.washed_stone=0; esx.Items.washed_stone={}; limit=nil
+handlers['esx_minerjob:mine']('stone',1); assert(#timers==0 and notices[#notices][3]:find('No inventory limit'))
+-- Inventories omitting zero-count entries can still use their capacity API.
+esx.Items.washed_stone={limit=100}; limit=100
+player.getInventoryItem=function(name) if name=='washed_stone' and stock[name]==0 then return nil end return getItem(name) end
+player.canCarryItem=function(name, n) return stock[name] + n <= limit end
+handlers['esx_minerjob:mine']('stone',1); assert(#timers==1); tick(); tick(); assert(stock.washed_stone==1)
+player.canCarryItem=nil; player.getInventoryItem=getItem
 player.job.name='other'; handlers['esx_minerjob:mine']('stone',1); assert(#timers==0)
 print('Miner server mock tests passed')
