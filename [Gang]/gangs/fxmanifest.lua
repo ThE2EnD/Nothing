@@ -10,8 +10,7 @@ server_scripts {
 	'@essentialmode/locale.lua',
 	'locales/en.lua',
 	'config.lua',
-	'server/main.lua',
-	'server/crafting.lua'
+	'server/main.lua'
 }
 
 client_scripts {
