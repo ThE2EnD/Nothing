@@ -40,4 +40,17 @@ activeGang=true; player.gang.name='nogang'; callbacks['gangs:craftItem'](1,cb,'p
 player.gang.name='mygang'; stock.iron=0; callbacks['gangs:craftItem'](1,cb,'pistol','shared'); assert(not responses[#responses].ok)
 stock.iron=92; callbacks['gangs:craftItem'](1,cb,'pistol','shared'); player.gang.name='other'; timer(); assert(not responses[#responses].ok and not weapons.WEAPON_PISTOL and stock.iron==92)
 player.gang.name='mygang'; callbacks['gangs:craftItem'](1,cb,'pistol','shared'); activeGang=false; timer(); assert(not responses[#responses].ok and not weapons.WEAPON_PISTOL and stock.iron==92)
+-- The SMG station is separate and accepts all ranks of active gangs.
+activeGang=true; stock.iron=92; stock.wood=96
+callbacks['gangs:getCraftingInfo'](1,cb)
+assert(responses[#responses].sharedSmg.location.x==1522.6163 and #responses[#responses].sharedSmg.recipes==1)
+callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); assert(not responses[#responses].ok and #timers==0) -- wrong location
+coords={x=1522.6163,y=6329.2085,z=24.6069}
+callbacks['gangs:craftItem'](1,cb,'pistol','shared_smg'); assert(not responses[#responses].ok)
+callbacks['gangs:craftItem'](1,cb,'smg','shared'); assert(not responses[#responses].ok)
+callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); assert(#timers==1)
+timer(); assert(responses[#responses].ok and weapons.WEAPON_SMG and stock.iron==67 and stock.wood==84)
+callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); assert(not responses[#responses].ok and #timers==0)
+weapons.WEAPON_SMG=nil; callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); coords.x=0; timer(); assert(not responses[#responses].ok and stock.iron==67)
+coords.x=1522.6163; activeGang=false; callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); assert(not responses[#responses].ok and #timers==0)
 print('Shared gang crafting mock tests passed')

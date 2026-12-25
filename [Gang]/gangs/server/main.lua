@@ -1572,7 +1572,8 @@ ESX.RegisterServerCallback('gangs:getCraftingInfo', function(source, cb)
         if not row or not current or playerGang(current) ~= gang then cb(nil); return end
         cb({location = decodePosition(row.craft), access = tonumber(row.craft_access) or 2,
             grade = tonumber(current.gang.grade) or 0, recipes = recipeList(Config.Crafting.recipes),
-            shared = {location = Config.SharedCrafting.position, recipes = recipeList(Config.SharedCrafting.recipes)}})
+            shared = {location = Config.SharedCrafting.position, recipes = recipeList(Config.SharedCrafting.recipes)},
+            sharedSmg = {location = Config.SharedSmgCrafting.position, recipes = recipeList(Config.SharedSmgCrafting.recipes)}})
     end)
 end)
 
@@ -1648,9 +1649,9 @@ end
 ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId, station)
     local player = ESX.GetPlayerFromId(source)
     local gang = playerGang(player)
-    if station ~= nil and station ~= 'gang' and station ~= 'shared' then cb({ok = false, message = 'Invalid crafting station.'}); return end
-    local shared = station == 'shared'
-    local settings = shared and Config.SharedCrafting or Config.Crafting
+    if station ~= nil and station ~= 'gang' and station ~= 'shared' and station ~= 'shared_smg' then cb({ok = false, message = 'Invalid crafting station.'}); return end
+    local shared = station == 'shared' or station == 'shared_smg'
+    local settings = station == 'shared_smg' and Config.SharedSmgCrafting or (shared and Config.SharedCrafting or Config.Crafting)
     local recipe = type(recipeId) == 'string' and settings.recipes[recipeId] or nil
     if not gang or not validRecipe(recipe) then cb({ok = false, message = 'Invalid crafting request.'}); return end
     if pending[source] then cb({ok = false, message = 'You are already crafting.'}); return end
@@ -1664,7 +1665,7 @@ ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId, sta
         if not row or not current or current.identifier ~= request.identifier or playerGang(current) ~= gang then
             return nil, 'You must be a member of an active gang.'
         end
-        local point = shared and Config.SharedCrafting.position or decodePosition(row.craft)
+        local point = shared and settings.position or decodePosition(row.craft)
         if (not shared and (tonumber(current.gang.grade) or 0) < (tonumber(row.craft_access) or 2))
             or not nearCraftPoint(source, point) then
             return nil, 'You must have access and be at the crafting point.'

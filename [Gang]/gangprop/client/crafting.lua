@@ -21,7 +21,7 @@ local function openCraftMenu(station, recipes)
         elements[#elements + 1] = {label = recipe.label .. ' (' .. table.concat(ingredients, ', ') .. ')', value = recipe.id}
     end
     ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'gang_craft', {
-        title = station == 'shared' and 'Shared gang crafting' or 'Gang crafting', align = 'top-left', elements = elements
+        title = station ~= 'gang' and 'Shared gang crafting' or 'Gang crafting', align = 'top-left', elements = elements
     }, function(data, menu)
         if busy or not data.current then return end
         busy = true
@@ -49,10 +49,10 @@ Citizen.CreateThread(function()
                 delay = 0
                 -- Per-gang points are saved one unit below the player; the shared
                 -- point is configured at player height.
-                local z = station == 'shared' and point.z - 1.0 or point.z
+                local z = station ~= 'gang' and point.z - 1.0 or point.z
                 DrawMarker(1, point.x, point.y, z, 0.0, 0.0, 0.0, 0.0, 0.0, point.heading or 0.0, 1.2, 1.2, 0.5, 40, 150, 240, 120, false, false, 2, false, nil, nil, false)
                 if distance < 1.5 and not busy and not opened then
-                    ESX.ShowHelpNotification(station == 'shared' and 'Press ~INPUT_CONTEXT~ to open shared gang crafting' or 'Press ~INPUT_CONTEXT~ to craft')
+                    ESX.ShowHelpNotification(station ~= 'gang' and 'Press ~INPUT_CONTEXT~ to open shared gang crafting' or 'Press ~INPUT_CONTEXT~ to craft')
                     if IsControlJustReleased(0, 38) then opened = true; openCraftMenu(station, recipes) end
                 end
             end
@@ -60,6 +60,7 @@ Citizen.CreateThread(function()
         if craftInfo then
             if (craftInfo.grade or 0) >= (craftInfo.access or 2) then showPoint(craftInfo.location, 'gang', craftInfo.recipes) end
             if craftInfo.shared then showPoint(craftInfo.shared.location, 'shared', craftInfo.shared.recipes) end
+            if craftInfo.sharedSmg then showPoint(craftInfo.sharedSmg.location, 'shared_smg', craftInfo.sharedSmg.recipes) end
         end
         Citizen.Wait(delay)
     end
