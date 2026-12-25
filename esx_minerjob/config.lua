@@ -27,11 +27,11 @@ Config = {
             vector3(2939.65,2750.15,43.55), vector3(2909.55,2806.50,44.25)
         }},
         iron = {label = 'Iron vein', item = 'iron', positions = {
-            vector3(2928.07,2759.43,45.10), vector3(2975.86,2742.19,44.56),
             vector3(2401.13,3054.02,48.15), vector3(2393.25,3068.31,48.63),
-            vector3(2922.50,2755.10,45.10), vector3(2981.40,2746.10,44.56),
             vector3(2418.55,3088.74,48.89), vector3(2399.79,3080.70,49.29),
-            vector3(2406.80,3051.30,48.15), vector3(2387.40,3071.20,48.63)
+            vector3(2406.80,3051.30,48.15), vector3(2387.40,3071.20,48.63),
+            vector3(2413.10,3084.40,48.89), vector3(2404.60,3085.20,49.29),
+            vector3(2397.20,3074.50,48.63), vector3(2412.00,3055.10,48.15)
         }}
     },
     Recipes = {
@@ -45,8 +45,7 @@ Config = {
     Blips = {
         {label='Quarry | Shift office', pos=vector3(2953.43,2746.41,43.40), sprite=566, color=5, scale=0.75},
         {label='Quarry | Stone deposits', pos=vector3(2915.35,2803.07,44.25), sprite=67, color=47, scale=0.65},
-        {label='Quarry | Iron veins', pos=vector3(2975.86,2742.19,44.56), sprite=67, color=17, scale=0.65},
-        {label='Quarry | Desert iron veins', pos=vector3(2393.25,3068.31,48.63), sprite=67, color=17, scale=0.65},
+        {label='Desert | Iron deposits', pos=vector3(2393.25,3068.31,48.63), sprite=67, color=17, scale=0.65},
         {label='Quarry | Refinery', pos=vector3(2940.32,2794.23,40.49), sprite=436, color=5, scale=0.65},
         {label='Quarry | Mineral buyer', pos=vector3(2680.02,3515.28,52.71), sprite=500, color=2, scale=0.65}
     },

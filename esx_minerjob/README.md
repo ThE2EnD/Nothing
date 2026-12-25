@@ -1,6 +1,6 @@
 # Davis Quartz miner job
 
-A quarry-and-desert route for legacy ESX: begin a shift at the quarry office, collect a tipper truck, extract stone and iron, refine stone at the quarry and deliver the minerals to the desert buyer. The map uses distinct job-only blips and color-coded interaction markers. Backspace cancels mining or refining.
+A quarry-and-desert route for legacy ESX: begin a shift at the quarry office, collect a tipper truck, extract stone at the quarry and iron at the desert mine, refine stone at the quarry and deliver the minerals to the desert buyer. The map uses distinct job-only blips and color-coded interaction markers. Backspace cancels mining or refining.
 
 **Coordinates and clothing are provisional.** The new locations and outfits have not been verified in-game; ground heights, interiors/MLOs, collisions, truck spawn clearance and clothing component IDs can differ between servers. Verify each point and adjust `config.lua` on a staging server. Blip positions are separately configurable and should be moved with their corresponding stations.
 

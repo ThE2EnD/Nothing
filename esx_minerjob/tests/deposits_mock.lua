@@ -4,6 +4,9 @@ dofile('esx_minerjob/config.lua')
 assert(Config.Mines.stone.item == 'washed_stone')
 assert(Config.Mines.iron.item == 'iron')
 assert(#Config.Mines.stone.positions >= 10 and #Config.Mines.iron.positions >= 10)
+-- One geographic area per material: quarry stone, desert iron.
+for _, p in ipairs(Config.Mines.stone.positions) do assert(p.x > 2850 and p.x < 3050 and p.y > 2700 and p.y < 2850) end
+for _, p in ipairs(Config.Mines.iron.positions) do assert(p.x > 2350 and p.x < 2450 and p.y > 3000 and p.y < 3150) end
 local points = {}
 for kind, mine in pairs(Config.Mines) do
     for _, pos in ipairs(mine.positions) do
