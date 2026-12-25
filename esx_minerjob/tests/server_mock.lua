@@ -13,7 +13,7 @@ player.addMoney = function(n) money=money+n end
 Config = {Job='miner', ServerDistance=3, MiningDuration=1000, ProcessingDuration=1000,
     MiningChance=100, BonusChance=0, NodeCooldown=8000, MaxAmount=1000, Locker={x=0,y=0,z=0}, Furnace={x=0,y=0,z=0}, Buyer={x=0,y=0,z=0},
     Mines={stone={label='Stone',item='washed_stone',positions={{x=0,y=0,z=0}}},
-        iron={label='Iron',item='cuched_iron',positions={{x=10,y=0,z=0}}}},
+        iron={label='Iron',item='iron',positions={{x=10,y=0,z=0}}}},
     Recipes={stone={label='Stone',input='washed_stone',output='stone'}}, Prices={stone=500}}
 local esx = {GetPlayerFromId=function() return player end}
 function TriggerEvent(n, cb) if n == 'esx:getSharedObject' then cb(esx) end end
@@ -33,6 +33,9 @@ dofile('esx_minerjob/server.lua')
 handlers['esx_minerjob:mine']('stone',1); assert(#timers==0) -- off duty
 handlers['esx_minerjob:setDuty'](true)
 handlers['esx_minerjob:mine']('iron',1); assert(#timers==0) -- wrong mine
+coords.x=10; handlers['esx_minerjob:mine']('iron',1); assert(#timers==1)
+tick(); tick(); assert(stock.iron==1 and stock.cuched_iron==2) -- direct iron
+coords.x=0; handlers['esx_minerjob:process']('iron',1); assert(#timers==0) -- no iron recipe
 handlers['esx_minerjob:mine']('stone',1); assert(#timers==1 and stock.washed_stone==10)
 handlers['esx_minerjob:mine']('stone',1); assert(#timers==1) -- concurrency
 handlers['esx_minerjob:sell']('stone',1); assert(money==0) -- busy
