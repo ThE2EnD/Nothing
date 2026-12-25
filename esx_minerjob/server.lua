@@ -1,122 +1,147 @@
-ESX = nil
-TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
+local ESX
+TriggerEvent('esx:getSharedObject', function(shared) ESX = shared end)
 
-local onDuty, lastMine, processing = {}, {}, {}
-local recipes = {washed_stone = 'stone', cuched_iron = 'iron'}
+local duty, active = {}, {}
 
-local function notify(src, message)
-    TriggerClientEvent('esx:showNotification', src, message)
+local function notify(src, text)
+    TriggerClientEvent('esx:showNotification', src, text)
 end
 
-local function validPlayer(src)
-    local player = ESX and ESX.GetPlayerFromId(src)
-    if not player or not player.job or player.job.name ~= 'miner' then return nil end
-    return player
+local function miner(src)
+    local p = ESX and ESX.GetPlayerFromId(src)
+    if p and p.job and p.job.name == Config.Job then return p end
 end
 
-local function near(src, point, distance)
+local function at(src, point)
     local ped = GetPlayerPed(src)
-    if not ped or ped == 0 or not DoesEntityExist(ped) or not point then return false end
+    if not point or not ped or ped == 0 or not DoesEntityExist(ped) or GetEntityHealth(ped) <= 0 then return false end
     local p = GetEntityCoords(ped)
     local dx, dy, dz = p.x - point.x, p.y - point.y, p.z - point.z
-    return dx * dx + dy * dy + dz * dz <= distance * distance
+    return dx * dx + dy * dy + dz * dz <= Config.ServerDistance * Config.ServerDistance
 end
 
-local function atAny(src, positions)
-    for _, point in ipairs(positions) do
-        if near(src, point.coords, Config.MiningDistance) then return true end
-    end
-    return false
+local function inventory(player, item)
+    if not player.getInventoryItem then return nil end
+    return player.getInventoryItem(item)
 end
 
-local function validAmount(value)
+local function canCarry(player, item, amount)
+    local entry = inventory(player, item)
+    if not entry then return false end
+    if player.canCarryItem then return player.canCarryItem(item, amount) end
+    local limit = tonumber(entry.limit)
+    return limit ~= nil and (limit == -1 or (tonumber(entry.count) or 0) + amount <= limit)
+end
+
+local function amount(value)
     local n = tonumber(value)
-    if not n or n ~= n or n % 1 ~= 0 or n < 1 or n > Config.MaxTransaction then return nil end
+    if not n or n ~= n or n % 1 ~= 0 or n < 1 or n > Config.MaxAmount then return nil end
     return n
 end
 
-local function canCarry(player, itemName, count)
-    local item = player.getInventoryItem(itemName)
-    if not item then return false end
-    if player.canCarryItem then return player.canCarryItem(itemName, count) end
-    local limit = tonumber(item.limit)
-    return limit ~= nil and (limit == -1 or (tonumber(item.count) or 0) + count <= limit)
+local function finish(src, action, ok, message)
+    if active[src] ~= action then return end
+    active[src] = nil
+    TriggerClientEvent('esx_minerjob:actionFinished', src, ok, message)
 end
 
-RegisterNetEvent('esx_mining:setDuty')
-AddEventHandler('esx_mining:setDuty', function(enabled)
+local function cancel(src, message)
+    if active[src] then finish(src, active[src], false, message or 'Action cancelled.') end
+end
+
+-- Timed actions are owned by the server. Check location/job repeatedly, not just at payout.
+local function begin(src, player, point, duration, kind, onComplete)
+    local action = {identifier = player.identifier}
+    active[src] = action
+    duration = math.max(1000, math.floor(tonumber(duration) or 1000))
+    TriggerClientEvent('esx_minerjob:actionStarted', src, kind, duration)
+    local elapsed = 0
+    local function tick()
+        if active[src] ~= action then return end
+        local current = miner(src)
+        if not current or current.identifier ~= action.identifier or not duty[src] or not at(src, point) then
+            finish(src, action, false, 'Action cancelled: you left the work area or went off duty.')
+            return
+        end
+        if elapsed >= duration then
+            onComplete(current, action)
+            return
+        end
+        local delay = math.min(500, duration - elapsed)
+        elapsed = elapsed + delay
+        SetTimeout(delay, tick)
+    end
+    tick()
+end
+
+RegisterNetEvent('esx_minerjob:setDuty')
+AddEventHandler('esx_minerjob:setDuty', function(enabled)
     local src = source
-    local player = validPlayer(src)
-    if type(enabled) ~= 'boolean' or not player or not near(src, Config.ClackLoc, Config.InteractionDistance) then
-        TriggerClientEvent('esx_mining:dutyResult', src, onDuty[src] == true)
+    if type(enabled) ~= 'boolean' or not miner(src) or not at(src, Config.Locker) then
+        TriggerClientEvent('esx_minerjob:dutyChanged', src, duty[src] == true)
+        notify(src, 'You must be a miner at the locker to change duty.')
         return
     end
-    onDuty[src] = enabled and true or nil
-    if not enabled then processing[src] = nil end
-    TriggerClientEvent('esx_mining:dutyResult', src, enabled)
+    duty[src] = enabled and true or nil
+    if not enabled then cancel(src, 'You went off duty.') end
+    TriggerClientEvent('esx_minerjob:dutyChanged', src, enabled)
 end)
 
-local function mine(src, positions, itemName)
-    local player = validPlayer(src)
-    if not player or not onDuty[src] or processing[src] or not atAny(src, positions) then return end
-    local now = GetGameTimer()
-    if lastMine[src] and (now - lastMine[src]) < Config.MiningCooldownMs then return end
-    lastMine[src] = now
-    if math.random(1, 100) > math.max(0, math.min(100, Config.ChanceToGetItem)) then return end
-    if not canCarry(player, itemName, 1) then notify(src, 'Inventory full or mining item is not registered.'); return end
-    player.addInventoryItem(itemName, 1)
-end
-
-RegisterNetEvent('esx_mining:getItem')
-AddEventHandler('esx_mining:getItem', function() mine(source, Config.MiningPositions, 'washed_stone') end)
-RegisterNetEvent('esx_mining:getItem2')
-AddEventHandler('esx_mining:getItem2', function() mine(source, Config.IronPosition, 'cuched_iron') end)
-
-RegisterNetEvent('esx_mining:craftitem')
-AddEventHandler('esx_mining:craftitem', function(amount, olditem)
-    local src = source
-    local count, output = validAmount(amount), type(olditem) == 'string' and recipes[olditem] or nil
-    local player = validPlayer(src)
-    if not player or not onDuty[src] or processing[src] or not count or not output
-        or not near(src, Config.ProcessLoc, Config.InteractionDistance) then return end
-    local ingredient = player.getInventoryItem(olditem)
-    if not ingredient or (tonumber(ingredient.count) or 0) < count then notify(src, 'Not enough materials.'); return end
-    if not canCarry(player, output, count) then notify(src, 'Inventory full or output item is not registered.'); return end
-    local job = {identifier = player.identifier}
-    processing[src] = job
-    local duration = math.max(1000, math.floor(tonumber(Config.ProcessingTimeMs) or 30000))
-    TriggerClientEvent('esx_mining:doAnimation', src, duration)
-    SetTimeout(duration, function()
-        if processing[src] ~= job then return end
-        processing[src] = nil
-        local current = validPlayer(src)
-        if not current or current.identifier ~= job.identifier or not onDuty[src]
-            or not near(src, Config.ProcessLoc, Config.InteractionDistance) then notify(src, 'Processing cancelled.'); return end
-        local stock = current.getInventoryItem(olditem)
-        if not stock or (tonumber(stock.count) or 0) < count or not canCarry(current, output, count) then
-            notify(src, 'Processing cancelled: stock or capacity changed.'); return
+RegisterNetEvent('esx_minerjob:mine')
+AddEventHandler('esx_minerjob:mine', function(kind, index)
+    local src, p = source, miner(source)
+    local mine = type(kind) == 'string' and Config.Mines[kind] or nil
+    index = tonumber(index)
+    local point = mine and index and index % 1 == 0 and mine.positions[index] or nil
+    if not p or not duty[src] or active[src] or not point or not at(src, point) then return end
+    if not canCarry(p, mine.item, 1) then notify(src, 'Inventory is full or this ore is not registered.'); return end
+    begin(src, p, point, Config.MiningDuration, 'mining', function(current, action)
+        if not canCarry(current, mine.item, 1) then finish(src, action, false, 'Inventory is full.'); return end
+        local chance = math.max(0, math.min(100, tonumber(Config.MiningChance) or 0))
+        if math.random(1, 100) <= chance then
+            current.addInventoryItem(mine.item, 1)
+            finish(src, action, true, 'You found ' .. mine.label .. ' ore.')
+        else
+            finish(src, action, true, 'You did not find ore this time.')
         end
-        current.removeInventoryItem(olditem, count)
-        current.addInventoryItem(output, count)
-        notify(src, ('Processed %s item(s).'):format(count))
     end)
 end)
 
-RegisterNetEvent('esx_mining:SellItems')
-AddEventHandler('esx_mining:SellItems', function(itemName, amount)
-    local src = source
-    local player, count = validPlayer(src), validAmount(amount)
-    local price = type(itemName) == 'string' and tonumber(Config.shopItems[itemName]) or nil
-    if not player or not onDuty[src] or processing[src] or not count or not price or price < 0
-        or not near(src, Config.SellLoc, Config.InteractionDistance) then return end
-    local item = player.getInventoryItem(itemName)
-    if not item or (tonumber(item.count) or 0) < count then notify(src, 'Not enough items.'); return end
-    player.removeInventoryItem(itemName, count)
-    player.addMoney(math.floor(price * count))
-    notify(src, ('Sold %s x %s for $%s.'):format(count, item.label or itemName, math.floor(price * count)))
+RegisterNetEvent('esx_minerjob:process')
+AddEventHandler('esx_minerjob:process', function(kind, quantity)
+    local src, p, count = source, miner(source), amount(quantity)
+    local recipe = type(kind) == 'string' and Config.Recipes[kind] or nil
+    if not p or not duty[src] or active[src] or not recipe or not count or not at(src, Config.Furnace) then return end
+    local raw = inventory(p, recipe.input)
+    if not raw or (tonumber(raw.count) or 0) < count then notify(src, 'Not enough ore.'); return end
+    if not canCarry(p, recipe.output, count) then notify(src, 'Inventory is full or the output is not registered.'); return end
+    begin(src, p, Config.Furnace, Config.ProcessingDuration, 'processing', function(current, action)
+        local stock = inventory(current, recipe.input)
+        if not stock or (tonumber(stock.count) or 0) < count or not canCarry(current, recipe.output, count) then
+            finish(src, action, false, 'Processing cancelled: stock or capacity changed.'); return
+        end
+        current.removeInventoryItem(recipe.input, count)
+        current.addInventoryItem(recipe.output, count)
+        finish(src, action, true, ('Processed %d %s.'):format(count, recipe.label))
+    end)
 end)
 
-AddEventHandler('playerDropped', function() onDuty[source], lastMine[source], processing[source] = nil, nil, nil end)
-AddEventHandler('esx:setJob', function(src, job)
-    if not job or job.name ~= 'miner' then onDuty[src], lastMine[src], processing[src] = nil, nil, nil end
+RegisterNetEvent('esx_minerjob:sell')
+AddEventHandler('esx_minerjob:sell', function(item, quantity)
+    local src, p, count = source, miner(source), amount(quantity)
+    local price = type(item) == 'string' and tonumber(Config.Prices[item]) or nil
+    if not p or not duty[src] or active[src] or not count or not price or price < 0 or not at(src, Config.Buyer) then return end
+    local stock = inventory(p, item)
+    if not stock or (tonumber(stock.count) or 0) < count then notify(src, 'Not enough items.'); return end
+    local total = math.floor(price * count)
+    p.removeInventoryItem(item, count)
+    p.addMoney(total)
+    notify(src, ('Sold %d %s for $%d.'):format(count, stock.label or item, total))
 end)
+
+RegisterNetEvent('esx_minerjob:cancel')
+AddEventHandler('esx_minerjob:cancel', function() cancel(source) end)
+AddEventHandler('esx:setJob', function(src, job)
+    if not job or job.name ~= Config.Job then duty[src] = nil; cancel(src, 'Your job changed.') end
+end)
+AddEventHandler('playerDropped', function() duty[source], active[source] = nil, nil end)
