@@ -61,6 +61,7 @@ Citizen.CreateThread(function()
             if (craftInfo.grade or 0) >= (craftInfo.access or 2) then showPoint(craftInfo.location, 'gang', craftInfo.recipes) end
             if craftInfo.shared then showPoint(craftInfo.shared.location, 'shared', craftInfo.shared.recipes) end
             if craftInfo.sharedSmg then showPoint(craftInfo.sharedSmg.location, 'shared_smg', craftInfo.sharedSmg.recipes) end
+            if craftInfo.sharedRifle then showPoint(craftInfo.sharedRifle.location, 'shared_rifle', craftInfo.sharedRifle.recipes) end
         end
         Citizen.Wait(delay)
     end
