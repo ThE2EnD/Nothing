@@ -57,7 +57,7 @@ ESX.RegisterServerCallback('gangs:setCraftAccess', function(source, cb, value)
     local player = ESX.GetPlayerFromId(source)
     local gang = playerGang(player)
     local grade = tonumber(value)
-    if not gang or tonumber(player.gang.grade) ~= 6 or player.gang.label ~= 'gang'
+    if not gang or tonumber(player.gang.grade) ~= 6
         or not grade or grade % 1 ~= 0 or grade < 0 or grade > 6 then cb(false); return end
     MySQL.Async.execute('UPDATE gangs_data SET craft_access = @grade WHERE gang_name = @gang AND expire_time > NOW()', {
         ['@grade'] = grade, ['@gang'] = gang

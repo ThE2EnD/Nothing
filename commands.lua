@@ -198,6 +198,12 @@ TriggerEvent('es:addAdminCommand', 'changegangdata', 20, function(source, args, 
 	local _source = source
 	local xPlayer = ESX.GetPlayerFromId(_source)
 	if xPlayer.get('aduty') then
+		-- Accept both /changegangdata GangName craft and /changegangdata craft GangName.
+		if type(args[1]) == 'string' and args[1]:lower() == 'craft'
+			and type(args[2]) == 'string' and ESX.DoesGangExist(args[2], 6) then
+			args[1], args[2] = args[2], 'craft'
+		end
+		if type(args[2]) == 'string' then args[2] = args[2]:lower() end
 		local playerPos = xPlayer.coords
 		if ESX.DoesGangExist(args[1], 6) then
 			if args[2] == 'blip' then
