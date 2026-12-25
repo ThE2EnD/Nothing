@@ -20,7 +20,7 @@ local function refreshBlips()
     if not isMiner() then return end
     for _, entry in ipairs(Config.Blips) do
         local blip = AddBlipForCoord(entry.pos.x, entry.pos.y, entry.pos.z)
-        SetBlipSprite(blip, 67); SetBlipColour(blip, 5); SetBlipScale(blip, 0.6)
+        SetBlipSprite(blip, entry.sprite or 67); SetBlipColour(blip, entry.color or 5); SetBlipScale(blip, entry.scale or 0.65)
         SetBlipAsShortRange(blip, true)
         BeginTextCommandSetBlipName('STRING'); AddTextComponentString(entry.label); EndTextCommandSetBlipName(blip)
         blips[#blips + 1] = blip
@@ -88,7 +88,7 @@ end
 RegisterNetEvent('esx_minerjob:actionStarted')
 AddEventHandler('esx_minerjob:actionStarted', function(kind, duration)
     if action then return end
-    local current = {kind = kind}
+    local current = {kind = kind, start = GetGameTimer(), duration = math.max(1, tonumber(duration) or 1000), cancelSent = false}
     action = current
     CreateThread(function()
         local ped = PlayerPedId()
@@ -122,8 +122,8 @@ end
 local function showLocker()
     ESX.UI.Menu.CloseAll()
     ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'locker', {
-        title = 'Miner locker', align = 'top-left', elements = {
-            {label = 'Go on duty', value = true}, {label = 'Go off duty', value = false}
+        title = 'DAVIS QUARTZ | Shift office', align = 'top-left', elements = {
+            {label = 'Start quarry shift', value = true}, {label = 'End quarry shift', value = false}
         }
     }, function(data, menu)
         TriggerServerEvent('esx_minerjob:setDuty', data.current.value)
@@ -136,11 +136,11 @@ local function showProcessing()
     for id, recipe in pairs(Config.Recipes) do options[#options + 1] = {label = recipe.label, value = id} end
     ESX.UI.Menu.CloseAll()
     ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'furnace', {
-        title = 'Process ore', align = 'top-left', elements = options
+        title = 'QUARRY | Refinery', align = 'top-left', elements = options
     }, function(data, menu)
         local recipe = data.current.value
         menu.close()
-        ESX.UI.Menu.Open('dialog', GetCurrentResourceName(), 'furnace_amount', {title = 'Amount'}, function(entry, dialog)
+        ESX.UI.Menu.Open('dialog', GetCurrentResourceName(), 'furnace_amount', {title = 'Units to refine'}, function(entry, dialog)
             local n = tonumber(entry.value)
             if not n or n % 1 ~= 0 or n < 1 or n > Config.MaxAmount then notify('Enter a valid whole amount.'); return end
             dialog.close(); TriggerServerEvent('esx_minerjob:process', recipe, n)
@@ -160,7 +160,7 @@ local function showBuyer()
     end
     if #options == 0 then notify('You have nothing to sell.'); return end
     ESX.UI.Menu.CloseAll()
-    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'buyer', {title='Sell minerals', align='top-left', elements=options},
+    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'buyer', {title='DESERT | Mineral exchange', align='top-left', elements=options},
         function(entry, menu) TriggerServerEvent('esx_minerjob:sell', entry.current.name, entry.current.value); menu.close() end,
         function(entry, menu) menu.close() end)
 end
@@ -195,28 +195,35 @@ CreateThread(function()
         if ESX and isMiner() then
             if action then
                 delay = 0
-                help('Working... Press ~INPUT_FRONTEND_RRIGHT~ to cancel.')
-                if IsControlJustReleased(0, 194) or IsEntityDead(PlayerPedId()) then TriggerServerEvent('esx_minerjob:cancel') end
+                local progress = math.min(100, math.floor((GetGameTimer() - action.start) * 100 / action.duration))
+                local label = action.kind == 'mining' and 'EXTRACTING' or 'REFINING'
+                help(('%s ~y~%d%%~s~ | ~INPUT_FRONTEND_RRIGHT~ cancel'):format(label, math.max(0, progress)))
+                if not action.cancelSent and (IsControlJustReleased(0, 194) or IsEntityDead(PlayerPedId())) then
+                    action.cancelSent = true
+                    TriggerServerEvent('esx_minerjob:cancel')
+                end
             else
                 local pos = GetEntityCoords(PlayerPedId())
                 local best, nearest = nil, Config.InteractionDistance
-                local function consider(point, label, func)
+                local function consider(point, label, func, markerName)
                     local d = distance(pos, point)
                     if d < 15.0 then
                         delay = 0
-                        DrawMarker(1, point.x, point.y, point.z - 1.0, 0.0,0.0,0.0,0.0,0.0,0.0, 1.0,1.0,0.5, 240,180,40,140, false,false,2,false,nil,nil,false)
+                        local m = Config.Markers[markerName]
+                        local z = m.type == 1 and point.z - 1.0 or point.z + 0.25
+                        DrawMarker(m.type, point.x, point.y, z, 0.0,0.0,0.0,0.0,0.0,0.0, 0.8,0.8,0.55, m.r,m.g,m.b,160, false,false,2,false,nil,nil,false)
                     end
                     if d < nearest then nearest, best = d, {label=label, run=func} end
                 end
-                consider(Config.Locker, 'Open miner locker', showLocker)
+                consider(Config.Locker, 'open the shift office', showLocker, 'locker')
                 if onDuty then
-                    consider(Config.Furnace, 'Process ore', showProcessing)
-                    consider(Config.Buyer, 'Sell minerals', showBuyer)
-                    consider(Config.Garage, 'Spawn or return work vehicle', showGarage)
+                    consider(Config.Furnace, 'refine your ore', showProcessing, 'furnace')
+                    consider(Config.Buyer, 'sell refined minerals', showBuyer, 'buyer')
+                    consider(Config.Garage, 'collect or return the quarry truck', showGarage, 'garage')
                     for kind, mine in pairs(Config.Mines) do
                         for index, point in ipairs(mine.positions) do
                             local k, i = kind, index
-                            consider(point, 'Mine ' .. mine.label, function() TriggerServerEvent('esx_minerjob:mine', k, i) end)
+                            consider(point, 'extract ' .. mine.label, function() TriggerServerEvent('esx_minerjob:mine', k, i) end, k)
                         end
                     end
                 end

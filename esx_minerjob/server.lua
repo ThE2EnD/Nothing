@@ -1,7 +1,7 @@
 local ESX
 TriggerEvent('esx:getSharedObject', function(shared) ESX = shared end)
 
-local duty, active = {}, {}
+local duty, active, nodeCooldowns = {}, {}, {}
 
 local function notify(src, text)
     TriggerClientEvent('esx:showNotification', src, text)
@@ -94,13 +94,22 @@ AddEventHandler('esx_minerjob:mine', function(kind, index)
     index = tonumber(index)
     local point = mine and index and index % 1 == 0 and mine.positions[index] or nil
     if not p or not duty[src] or active[src] or not point or not at(src, point) then return end
+    local key = kind .. ':' .. index
+    local cooldown = nodeCooldowns[src] and nodeCooldowns[src][key]
+    if cooldown and GetGameTimer() - cooldown < math.max(0, tonumber(Config.NodeCooldown) or 0) then
+        notify(src, 'This deposit needs time to recover. Try another vein.'); return
+    end
     if not canCarry(p, mine.item, 1) then notify(src, 'Inventory is full or this ore is not registered.'); return end
     begin(src, p, point, Config.MiningDuration, 'mining', function(current, action)
         if not canCarry(current, mine.item, 1) then finish(src, action, false, 'Inventory is full.'); return end
+        nodeCooldowns[src] = nodeCooldowns[src] or {}
+        nodeCooldowns[src][key] = GetGameTimer()
         local chance = math.max(0, math.min(100, tonumber(Config.MiningChance) or 0))
         if math.random(1, 100) <= chance then
-            current.addInventoryItem(mine.item, 1)
-            finish(src, action, true, 'You found ' .. mine.label .. ' ore.')
+            local bonusChance = math.max(0, math.min(100, tonumber(Config.BonusChance) or 0))
+            local quantity = math.random(1, 100) <= bonusChance and canCarry(current, mine.item, 2) and 2 or 1
+            current.addInventoryItem(mine.item, quantity)
+            finish(src, action, true, ('Extracted %d unit(s) from %s.'):format(quantity, mine.label))
         else
             finish(src, action, true, 'You did not find ore this time.')
         end
@@ -144,4 +153,4 @@ AddEventHandler('esx_minerjob:cancel', function() cancel(source) end)
 AddEventHandler('esx:setJob', function(src, job)
     if not job or job.name ~= Config.Job then duty[src] = nil; cancel(src, 'Your job changed.') end
 end)
-AddEventHandler('playerDropped', function() duty[source], active[source] = nil, nil end)
+AddEventHandler('playerDropped', function() duty[source], active[source], nodeCooldowns[source] = nil, nil, nil end)
