@@ -1,574 +1,234 @@
-ESX = nil
-local duty = false
-local mining = false
-local InMarker = false
-local isInMarker = false
-local menuOpen = false
-local spawned = false
-local washcoord = Config.ProcessLoc
-local PlayerData = {}
-local workVehicle, axeObject, animating = nil, nil, false
+local ESX, playerData = nil, {}
+local onDuty, action, pickaxe = false, nil, nil
+local workVehicle, spawning, blips = nil, false, {}
 
-Citizen.CreateThread(function()
-	while ESX == nil do
-		TriggerEvent('esx:getSharedObject', function(obj) ESX = obj end)
-		Citizen.Wait(0)
-	end
+local function isMiner()
+    return playerData.job and playerData.job.name == Config.Job
+end
 
-	while ESX.GetPlayerData().job == nil do
-		Citizen.Wait(10)
-	end
+local function notify(text)
+    if ESX then ESX.ShowNotification(text) end
+end
 
-	PlayerData = ESX.GetPlayerData()
+local function clearBlips()
+    for _, blip in ipairs(blips) do RemoveBlip(blip) end
+    blips = {}
+end
+
+local function refreshBlips()
+    clearBlips()
+    if not isMiner() then return end
+    for _, entry in ipairs(Config.Blips) do
+        local blip = AddBlipForCoord(entry.pos.x, entry.pos.y, entry.pos.z)
+        SetBlipSprite(blip, 67); SetBlipColour(blip, 5); SetBlipScale(blip, 0.6)
+        SetBlipAsShortRange(blip, true)
+        BeginTextCommandSetBlipName('STRING'); AddTextComponentString(entry.label); EndTextCommandSetBlipName(blip)
+        blips[#blips + 1] = blip
+    end
+end
+
+local function endAction()
+    action = nil
+    if pickaxe and DoesEntityExist(pickaxe) then DeleteEntity(pickaxe) end
+    pickaxe = nil
+    ClearPedTasks(PlayerPedId())
+end
+
+local function changeClothes(enabled)
+    ESX.TriggerServerCallback('esx_skin:getPlayerSkin', function(skin)
+        if not skin then return end
+        if enabled then
+            TriggerEvent('skinchanger:loadClothes', skin, skin.sex == 0 and Config.Uniforms.male or Config.Uniforms.female)
+        else
+            TriggerEvent('skinchanger:loadSkin', skin)
+        end
+    end)
+end
+
+CreateThread(function()
+    while not ESX do
+        TriggerEvent('esx:getSharedObject', function(shared) ESX = shared end)
+        Wait(100)
+    end
+    playerData = ESX.GetPlayerData() or {}
+    refreshBlips()
 end)
 
 RegisterNetEvent('esx:playerLoaded')
-AddEventHandler('esx:playerLoaded', function(xPlayer)
-	PlayerData = xPlayer
-    blips()
-end)
-
+AddEventHandler('esx:playerLoaded', function(data) playerData = data or {}; refreshBlips() end)
 RegisterNetEvent('esx:setJob')
 AddEventHandler('esx:setJob', function(job)
-	PlayerData.job = job
-    if not job or job.name ~= 'miner' then duty = false; mining = false end
-    blips()
+    playerData.job = job
+    if not isMiner() then onDuty = false; if action then endAction() end end
+    refreshBlips()
 end)
 
-function blips()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    for _, info in pairs(Config.Blips) do
-        if info.blip then RemoveBlip(info.blip); info.blip = nil end
-    end
-    if PlayerData.job and PlayerData.job.name == "miner" then
-        for _, info in pairs(Config.Blips) do
-        info.blip = AddBlipForCoord(info.x, info.y, info.z)
-        SetBlipSprite(info.blip, info.id)
-        SetBlipDisplay(info.blip, 4)
-        SetBlipScale(info.blip, 0.6)
-        SetBlipColour(info.blip, info.colour)
-        SetBlipAsShortRange(info.blip, true)
-        BeginTextCommandSetBlipName("STRING")
-        AddTextComponentString(info.title)
-        EndTextCommandSetBlipName(info.blip)
-        end
-    else
-        for _, info in pairs(Config.Blips) do
-            if info.blip then RemoveBlip(info.blip); info.blip = nil end
-        end
-    end
-end
-
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            if duty then
-                local closeTo = 0
-                for k, v in pairs(Config.MiningPositions) do
-                    if GetDistanceBetweenCoords(GetEntityCoords(PlayerPedId()), v.coords, true) <= 2.5 then
-                        closeTo = v
-                        break
-                    end
-                end
-                if type(closeTo) == 'table' then
-                    while duty and PlayerData.job and PlayerData.job.name == "miner" and GetDistanceBetweenCoords(GetEntityCoords(PlayerPedId()), closeTo.coords, true) <= 2.5 do
-                        Wait(0)
-                        helpText(Strings['press_mine'])
-                        if IsControlJustReleased(0, 38) then
-                            local player, distance = ESX.Game.GetClosestPlayer()
-                            if distance == -1 or distance >= 1.0 then
-                                mining = true
-                                SetEntityCoords(PlayerPedId(), closeTo.coords)
-                                SetEntityHeading(PlayerPedId(), closeTo.heading)
-                                FreezeEntityPosition(PlayerPedId(), true)
-                                local model = loadModel(GetHashKey(Config.Objects['pickaxe']))
-                                if model then
-                                local axe = CreateObject(model, GetEntityCoords(PlayerPedId()), false, false, false)
-                                axeObject = axe
-                                AttachEntityToEntity(axe, PlayerPedId(), GetPedBoneIndex(PlayerPedId(), 57005), 0.09, 0.03, -0.02, -78.0, 13.0, 28.0, false, true, true, true, 0, true)
-                                while mining and duty and PlayerData.job and PlayerData.job.name == "miner" and not IsEntityDead(PlayerPedId()) do
-                                    Wait(0)
-                                    SetCurrentPedWeapon(PlayerPedId(), GetHashKey('WEAPON_UNARMED'))
-                                    helpText(Strings['mining_info'])
-                                    DisableControlAction(0, 24, true)
-                                    if IsDisabledControlJustReleased(0, 24) then
-                                        local dict = loadDict('melee@hatchet@streamed_core')
-                                        if not dict then ESX.ShowNotification('Mining animation could not be loaded.'); break end
-                                        TaskPlayAnim(PlayerPedId(), dict, 'plyr_rear_takedown_b', 8.0, -8.0, -1, 2, 0, false, false, false)
-                                        local timer = GetGameTimer() + 800
-                                        while GetGameTimer() <= timer do Wait(0) DisableControlAction(0, 24, true) end
-                                        ClearPedTasks(PlayerPedId())
-                                        TriggerServerEvent('esx_mining:getItem')
-                                    elseif IsControlJustReleased(0, 194) then
-                                        break
-                                    end
-                                end
-                                mining = false
-                                if DoesEntityExist(axe) then DeleteObject(axe) end
-                                axeObject = nil
-                                else
-                                    ESX.ShowNotification('Pickaxe model could not be loaded.')
-                                end
-                                FreezeEntityPosition(PlayerPedId(), false)
-                                if model then SetModelAsNoLongerNeeded(model) end
-                            else
-                                ESX.ShowNotification(Strings['someone_close'])
-                            end
-                        end
-                    end
-                end
-                Wait(250)
-            else
-                Citizen.Wait(500)
-            end
-        else
-            Citizen.Wait(500)
-        end
-    end
+RegisterNetEvent('esx_minerjob:dutyChanged')
+AddEventHandler('esx_minerjob:dutyChanged', function(enabled)
+    if onDuty ~= enabled then changeClothes(enabled) end
+    onDuty = enabled == true
+    notify(onDuty and 'You are on duty.' or 'You are off duty.')
 end)
 
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            if duty then
-                local closeTo = 0
-                for k, v in pairs(Config.IronPosition) do
-                    if GetDistanceBetweenCoords(GetEntityCoords(PlayerPedId()), v.coords, true) <= 2.5 then
-                        closeTo = v
-                        break
-                    end
-                end
-                if type(closeTo) == 'table' then
-                    while duty and PlayerData.job and PlayerData.job.name == "miner" and GetDistanceBetweenCoords(GetEntityCoords(PlayerPedId()), closeTo.coords, true) <= 2.5 do
-                        Wait(0)
-                        helpText(Strings['press_mine'])
-                        if IsControlJustReleased(0, 38) then
-                            local player, distance = ESX.Game.GetClosestPlayer()
-                            if distance == -1 or distance >= 1.0 then
-                                mining = true
-                                SetEntityCoords(PlayerPedId(), closeTo.coords)
-                                SetEntityHeading(PlayerPedId(), closeTo.heading)
-                                FreezeEntityPosition(PlayerPedId(), true)
-
-                                local model = loadModel(GetHashKey(Config.Objects['pickaxe']))
-                                if model then
-                                local axe = CreateObject(model, GetEntityCoords(PlayerPedId()), false, false, false)
-                                axeObject = axe
-                                AttachEntityToEntity(axe, PlayerPedId(), GetPedBoneIndex(PlayerPedId(), 57005), 0.09, 0.03, -0.02, -78.0, 13.0, 28.0, false, true, true, true, 0, true)
-
-                                while mining and duty and PlayerData.job and PlayerData.job.name == "miner" and not IsEntityDead(PlayerPedId()) do
-                                    Wait(0)
-                                    SetCurrentPedWeapon(PlayerPedId(), GetHashKey('WEAPON_UNARMED'))
-                                    helpText(Strings['mining_info'])
-                                    DisableControlAction(0, 24, true)
-                                    if IsDisabledControlJustReleased(0, 24) then
-                                        local dict = loadDict('melee@hatchet@streamed_core')
-                                        if not dict then ESX.ShowNotification('Mining animation could not be loaded.'); break end
-                                        TaskPlayAnim(PlayerPedId(), dict, 'plyr_rear_takedown_b', 8.0, -8.0, -1, 2, 0, false, false, false)
-                                        local timer = GetGameTimer() + 800
-                                        while GetGameTimer() <= timer do Wait(0) DisableControlAction(0, 24, true) end
-                                        ClearPedTasks(PlayerPedId())
-                                        TriggerServerEvent('esx_mining:getItem2')
-                                    elseif IsControlJustReleased(0, 194) then
-                                        break
-                                    end
-                                end
-                                mining = false
-                                if DoesEntityExist(axe) then DeleteObject(axe) end
-                                axeObject = nil
-                                else
-                                    ESX.ShowNotification('Pickaxe model could not be loaded.')
-                                end
-                                FreezeEntityPosition(PlayerPedId(), false)
-                                if model then SetModelAsNoLongerNeeded(model) end
-                            else
-                                ESX.ShowNotification(Strings['someone_close'])
-                            end
-                        end
-                    end
-                end
-                Wait(250)
-            else
-                Citizen.Wait(500)
-            end
-        else
-            Citizen.Wait(500)
-        end
-    end
-end)
-
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        Citizen.Wait(0)
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            if duty then
-                local coords = GetEntityCoords(PlayerPedId())
-                local distance = #(coords - washcoord)
-                if distance < 15.0 then
-                    DrawMarker(20, washcoord.x,washcoord.y,washcoord.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 1.5,1.0, 255, 255, 255, 255, false, true, nil, false)
-                    if distance < 2.0 then
-                        InMarker = true
-                    else
-                        InMarker = false
-                    end
-                else
-                    InMarker = false
-                    Citizen.Wait(500)
-                end
-                if InMarker then
-                    DrawText3D(washcoord.x,washcoord.y,washcoord.z, "~g~E ~w~To Open Menu")
-                    if IsControlJustReleased(1, 38) then
-                        craftmenu()
-                    end
-                end
-            else
-                Citizen.Wait(500)
-            end
-        else
-            Citizen.Wait(500)
-        end
-    end
-end)
-
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        Citizen.Wait(0)
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            if duty then
-                local coords = GetEntityCoords(PlayerPedId())
-                local distance = #(coords - Config.SellLoc)
-                if distance < 15 then
-                    DrawMarker(20, Config.SellLoc.x,Config.SellLoc.y,Config.SellLoc.z, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 1.5, 1.0, 255, 255, 255, 255, false, true, nil, false)
-                    if distance < 2.0 then
-                        isInMarker = true
-                    else
-                        isInMarker = false
-                    end
-                else
-                    isInMarker = false
-                    Citizen.Wait(500)
-                end
-                if isInMarker then
-                    if not menuOpen then
-                        DrawText3D(Config.SellLoc.x,Config.SellLoc.y,Config.SellLoc.z, "~g~E ~w~To Sell Items")
-                        if IsControlJustReleased(1, 38) then
-                            OpenMinerShop()
-                        end
-                    end
-                else
-                    menuOpen = false
-                end
-            else
-                Citizen.Wait(500)
-            end
-        else
-            Citizen.Wait(500)
-        end
-    end
-end)
-
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        Citizen.Wait(0)
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            local coords = GetEntityCoords(PlayerPedId())
-            local distance = #(coords - Config.ClackLoc)
-            if distance < 20 then
-                DrawMarker(1, Config.ClackLoc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.5, 1.5, 1.5, 255, 255, 255, 255, false, true, nil, false)
-                if distance < 2.0 then
-                    TriggerEvent('esx:showHelpNotification', 'Kelid ~INPUT_CONTEXT~ jahat dastresi be ~r~Rakhtkan~s~')
-                    if IsControlJustReleased(1, 38) then
-                        OpenRakhtkanMenu()
-                    end
-                end
-            else
-                Citizen.Wait(500)
-            end
-        else
-            Citizen.Wait(2000)
-        end
-    end
-end)
-
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        Citizen.Wait(0)
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            if duty then
-                local coords = GetEntityCoords(PlayerPedId())
-                local distance = #(coords - Config.VehLoc)
-                if distance < 20 then
-                    DrawMarker(36, Config.VehLoc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.8, 0.8, 0.8, 255, 255, 255, 255, true, false, nil, true)
-                    if distance < 2.0 then
-                        TriggerEvent('esx:showHelpNotification', 'Kelid ~INPUT_CONTEXT~ jahat dastresi be ~b~Garage~s~')
-                        if IsControlJustReleased(1, 38) then
-                            if spawned and workVehicle and not DoesEntityExist(workVehicle) then spawned = false; workVehicle = nil end
-                            if not spawned then
-                                OpenGarageMenu()
-                            else
-                                ESX.ShowNotification("Shoma ~r~Mashin ~w~ Darid!")
-                            end
-                        end
-                    end
-                else
-                    Citizen.Wait(2000)
-                end
-            else
-                Citizen.Wait(2000)
-            end
-        else
-            Citizen.Wait(2000)
-        end
-    end
-end)
-
-Citizen.CreateThread(function()
-    while not ESX or not ESX.GetPlayerData() or not ESX.GetPlayerData().job do Wait(100) end
-    while true do
-        Citizen.Wait(0)
-        if PlayerData.job and PlayerData.job.name == "miner" then
-            if duty then
-                local coords = GetEntityCoords(PlayerPedId())
-                local distance = #(coords - Config.VehDelLoc)
-                if distance < 20  then
-                    DrawMarker(1, Config.VehDelLoc, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.5, 2.5, 1.0, 255, 0, 0, 255, false, true, nil, false)
-                    if distance < 2.0 and IsPedInAnyVehicle(PlayerPedId(), false) then
-                        TriggerEvent('esx:showHelpNotification', 'Kelid ~INPUT_CONTEXT~ jahat bardashtan ~r~park kardan~s~')
-                        if IsControlJustReleased(1, 38) then
-                            local veh = GetVehiclePedIsIn(PlayerPedId(), false)
-                            if veh == workVehicle and GetPedInVehicleSeat(veh, -1) == PlayerPedId() then
-                                ESX.Game.DeleteVehicle(veh)
-                                workVehicle = nil
-                                spawned = false
-                            else
-                                ESX.ShowNotification('Only your work vehicle can be returned.')
-                            end
-                        end
-                    end
-                else
-                    Citizen.Wait(2000)
-                end
-            else
-                Citizen.Wait(2000)
-            end
-        else
-            Citizen.Wait(2000)
-        end
-    end
-end)
-
-RegisterNetEvent('esx_mining:dutyResult')
-AddEventHandler('esx_mining:dutyResult', function(enabled)
-    duty = enabled == true
-    if not duty then mining = false end
-end)
-
-RegisterNetEvent('esx_mining:doAnimation')
-AddEventHandler('esx_mining:doAnimation', function(duration)
-    if animating then return end
-    animating = true
-    ESX.Streaming.RequestAnimDict('mini@repair', function()
-        if animating then TaskPlayAnim(PlayerPedId(), 'mini@repair', 'fixing_a_ped', 8.0, 0, -1, 1, 1.0, 0, 0, 0) end
-    end)
-    local endTime = GetGameTimer() + (tonumber(duration) or 30000)
-    while animating and duty and not IsEntityDead(PlayerPedId()) and GetGameTimer() < endTime do
-        DisableControlAction(0, 24, true)
-        DisableControlAction(0, 25, true)
-        Citizen.Wait(0)
-    end
-    animating = false
-    ClearPedTasks(PlayerPedId())
-end)
-
-AddEventHandler('onResourceStop', function(name)
-    if name ~= GetCurrentResourceName() then return end
-    if mining then FreezeEntityPosition(PlayerPedId(), false) end
-    if mining or animating then ClearPedTasks(PlayerPedId()) end
-    mining, animating = false, false
-    if axeObject and DoesEntityExist(axeObject) then DeleteObject(axeObject) end
-    for _, info in pairs(Config.Blips) do if info.blip then RemoveBlip(info.blip) end end
-end)
-
-function craftmenu()
-    local elements = {
-        {label = 'Sang', value = 'stone'},
-        {label = 'Ahan', value = 'iron'}
-    }
-    ESX.UI.Menu.CloseAll()
-    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'mine_menu', {
-        title = 'Mine Craft',
-        align = 'center',
-        elements = elements
-    }, function(data, menu)
-            if data.current.value == 'stone' then
-                menu.close()
-                Wait(100)
-                dialogcraft("washed_stone")
-            elseif data.current.value == 'iron' then
-                menu.close()
-                Wait(100)
-                dialogcraft("cuched_iron")
-            end
-        end,
-    function(data, menu)
-        menu.close()
-    end)
-end
-
-function dialogcraft(item)
-    ESX.UI.Menu.CloseAll()
-	ESX.UI.Menu.Open('dialog', GetCurrentResourceName(), 'mine_dialog', {
-		title = "Tedad Item Baraye Tabdil"
-	}, function(data, menu)
-		local addad = tonumber(data.value)
-		if addad and addad % 1 == 0 and addad >= 1 and addad <= Config.MaxTransaction then
-			TriggerServerEvent('esx_mining:craftitem', addad, item)
-			menu.close()
-		else
-			ESX.ShowNotification("~r~Shoma Hich Adadi Vared Nakardid!")
-		end
-	end, function(data, menu)
-		menu.close()
-	end)
-end
-
-function OpenMinerShop()
-	ESX.UI.Menu.CloseAll()
-	local elements = {}
-	menuOpen = true
-
-	for k, v in pairs(ESX.GetPlayerData().inventory) do
-		local price = Config.shopItems[v.name]
-		if price and v.count > 0 then
-			table.insert(elements, {
-				label = ('%s - <span style="color:green;">%s</span>'):format(v.label, "$" .. ESX.Math.GroupDigits(price)),
-				name = v.name,
-				price = price,
-				type = 'slider',
-				value = 1,
-				min = 1,
-				max = v.count
-			})
-		end
-	end
-
-	ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'MinerShop', {
-		title    = "Miner Shop",
-		align    = "center",
-		elements = elements
-	}, function(data, menu)
-		TriggerServerEvent('esx_mining:SellItems', data.current.name, data.current.value)
-        menu.close()
-        menuOpen = false
-	end, function(data, menu)
-		menu.close()
-		menuOpen = false
-	end)
-end
-
-function OpenRakhtkanMenu()
-    ped = PlayerPedId()
-    local elements = {
-        {label = 'Lebas Shakhsi', value = 'citizen_wear'},
-        {label = 'Lebas Kar', value = 'work_wear'}
-    }
-    ESX.UI.Menu.CloseAll()
-    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'rakhtkan_menu', {
-        title = 'Rakhtkan',
-        align = 'top-left',
-        elements = elements
-    }, function(data, menu)
-            if data.current.value == 'citizen_wear' then
-                ESX.TriggerServerCallback('esx_skin:getPlayerSkin', function(skin)
-                    TriggerEvent('skinchanger:loadSkin', skin)
-                end)
-                TriggerServerEvent('esx_mining:setDuty', false)
-                menu.close()
-            elseif data.current.value == 'work_wear' then
-                ESX.TriggerServerCallback('esx_skin:getPlayerSkin', function(skin)
-                    if skin.sex == 0 then
-                        TriggerEvent('skinchanger:loadClothes', skin, Config.Uniforms['work_wear'].male)
-                    else
-                        TriggerEvent('skinchanger:loadClothes', skin, Config.Uniforms['work_wear'].female)
-                    end
-                    TriggerServerEvent('esx_mining:setDuty', true)
-                    menu.close()
-                end)
-            end
-        end,
-    function(data, menu)
-        menu.close()
-    end)
-end
-
-function OpenGarageMenu()
-    local elements = {
-        {label = 'Spawn Mashin', value = 'spawn_vehicle'}
-    }
-    ESX.UI.Menu.CloseAll()
-    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'garage_menu', {
-        title = 'Garage',
-        align = 'top-left',
-        elements = elements
-    }, function(data, menu)
-            if data.current.value == 'spawn_vehicle' then
-                if spawned then menu.close(); return end
-                if not ESX.Game.IsSpawnPointClear(Config.VehSpawn, 3.0) then ESX.ShowNotification('Spawn point is blocked.'); return end
-                spawned = true
-                ESX.Game.SpawnVehicle('utillitruck3', Config.VehSpawn, 174.54, function(vehicle)
-                    if not vehicle or vehicle == 0 then spawned = false; return end
-                    workVehicle = vehicle
-                    SetPedIntoVehicle(PlayerPedId(), vehicle, -1)
-                end)
-                menu.close()
-            end
-        end,
-    function(data, menu)
-        menu.close()
-    end)
-end
-
-loadModel = function(model)
-    if not IsModelInCdimage(model) then return nil end
+local function requestModel(model)
+    if not IsModelInCdimage(model) then return false end
     RequestModel(model)
     local deadline = GetGameTimer() + 5000
     while not HasModelLoaded(model) and GetGameTimer() < deadline do Wait(0) end
-    if HasModelLoaded(model) then return model end
-    return nil
+    return HasModelLoaded(model)
 end
 
-loadDict = function(dict)
+local function requestDict(dict)
     RequestAnimDict(dict)
     local deadline = GetGameTimer() + 5000
     while not HasAnimDictLoaded(dict) and GetGameTimer() < deadline do Wait(0) end
-    if HasAnimDictLoaded(dict) then return dict end
-    return nil
+    return HasAnimDictLoaded(dict)
 end
 
-helpText = function(msg)
-    BeginTextCommandDisplayHelp('STRING')
-    AddTextComponentSubstringPlayerName(msg)
-    EndTextCommandDisplayHelp(0, false, true, -1)
+RegisterNetEvent('esx_minerjob:actionStarted')
+AddEventHandler('esx_minerjob:actionStarted', function(kind, duration)
+    if action then return end
+    local current = {kind = kind}
+    action = current
+    CreateThread(function()
+        local ped = PlayerPedId()
+        if kind == 'mining' then
+            local model = GetHashKey(Config.PickaxeModel)
+            if requestModel(model) and action == current then
+                local pos = GetEntityCoords(ped)
+                pickaxe = CreateObject(model, pos.x, pos.y, pos.z, false, false, false)
+                AttachEntityToEntity(pickaxe, ped, GetPedBoneIndex(ped, 57005), 0.09, 0.03, -0.02, -78.0, 13.0, 28.0, false, true, true, true, 0, true)
+                SetModelAsNoLongerNeeded(model)
+            end
+        end
+        local dict = kind == 'mining' and 'melee@hatchet@streamed_core' or 'mini@repair'
+        local anim = kind == 'mining' and 'plyr_rear_takedown_b' or 'fixing_a_ped'
+        if requestDict(dict) and action == current then
+            TaskPlayAnim(ped, dict, anim, 8.0, -8.0, -1, 1, 0, false, false, false)
+        end
+    end)
+end)
+
+RegisterNetEvent('esx_minerjob:actionFinished')
+AddEventHandler('esx_minerjob:actionFinished', function(ok, message)
+    if action then endAction() end
+    if message then notify(message) end
+end)
+
+local function help(text)
+    BeginTextCommandDisplayHelp('STRING'); AddTextComponentSubstringPlayerName(text); EndTextCommandDisplayHelp(0, false, true, -1)
 end
 
-function DrawText3D(x,y,z, text)
-    local onScreen,_x,_y=World3dToScreen2d(x,y,z)
-    if not onScreen then return end
-    local px,py,pz=table.unpack(GetGameplayCamCoords())
-    SetTextScale(0.35, 0.35)
-    SetTextFont(4)
-    SetTextProportional(1)
-    SetTextColour(255, 255, 255, 215)
-    SetTextEntry("STRING")
-    SetTextCentre(1)
-    AddTextComponentString(text)
-    DrawText(_x,_y)
-    local factor = (string.len(text)) / 370
-    DrawRect(_x,_y+0.0125, 0.015+ factor, 0.03, 41, 11, 41, 68)
+local function showLocker()
+    ESX.UI.Menu.CloseAll()
+    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'locker', {
+        title = 'Miner locker', align = 'top-left', elements = {
+            {label = 'Go on duty', value = true}, {label = 'Go off duty', value = false}
+        }
+    }, function(data, menu)
+        TriggerServerEvent('esx_minerjob:setDuty', data.current.value)
+        menu.close()
+    end, function(data, menu) menu.close() end)
 end
+
+local function showProcessing()
+    local options = {}
+    for id, recipe in pairs(Config.Recipes) do options[#options + 1] = {label = recipe.label, value = id} end
+    ESX.UI.Menu.CloseAll()
+    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'furnace', {
+        title = 'Process ore', align = 'top-left', elements = options
+    }, function(data, menu)
+        local recipe = data.current.value
+        menu.close()
+        ESX.UI.Menu.Open('dialog', GetCurrentResourceName(), 'furnace_amount', {title = 'Amount'}, function(entry, dialog)
+            local n = tonumber(entry.value)
+            if not n or n % 1 ~= 0 or n < 1 or n > Config.MaxAmount then notify('Enter a valid whole amount.'); return end
+            dialog.close(); TriggerServerEvent('esx_minerjob:process', recipe, n)
+        end, function(entry, dialog) dialog.close() end)
+    end, function(data, menu) menu.close() end)
+end
+
+local function showBuyer()
+    local options = {}
+    local data = ESX.GetPlayerData() or {}
+    for _, item in pairs(data.inventory or {}) do
+        local price = Config.Prices[item.name]
+        if price and item.count and item.count > 0 then
+            options[#options + 1] = {label = ('%s ($%s each)'):format(item.label or item.name, price), name = item.name,
+                type = 'slider', value = 1, min = 1, max = math.min(item.count, Config.MaxAmount)}
+        end
+    end
+    if #options == 0 then notify('You have nothing to sell.'); return end
+    ESX.UI.Menu.CloseAll()
+    ESX.UI.Menu.Open('default', GetCurrentResourceName(), 'buyer', {title='Sell minerals', align='top-left', elements=options},
+        function(entry, menu) TriggerServerEvent('esx_minerjob:sell', entry.current.name, entry.current.value); menu.close() end,
+        function(entry, menu) menu.close() end)
+end
+
+local function showGarage()
+    if spawning then return end
+    if workVehicle and DoesEntityExist(workVehicle) then
+        local ped = PlayerPedId()
+        if GetVehiclePedIsIn(ped, false) ~= workVehicle or GetPedInVehicleSeat(workVehicle, -1) ~= ped then
+            notify('Enter your work vehicle as the driver to return it.'); return
+        end
+        ESX.Game.DeleteVehicle(workVehicle); workVehicle = nil; notify('Work vehicle returned.'); return
+    end
+    if not ESX.Game.IsSpawnPointClear(Config.VehicleSpawn, 3.0) then notify('Vehicle spawn is blocked.'); return end
+    spawning = true
+    ESX.Game.SpawnVehicle(Config.VehicleModel, Config.VehicleSpawn, Config.VehicleHeading, function(vehicle)
+        spawning = false
+        if not vehicle or vehicle == 0 then notify('Unable to spawn the work vehicle.'); return end
+        workVehicle = vehicle
+        SetPedIntoVehicle(PlayerPedId(), vehicle, -1)
+    end)
+end
+
+local function distance(a, b)
+    local x, y, z = a.x - b.x, a.y - b.y, a.z - b.z
+    return math.sqrt(x*x + y*y + z*z)
+end
+
+CreateThread(function()
+    while true do
+        local delay = 500
+        if ESX and isMiner() then
+            if action then
+                delay = 0
+                help('Working... Press ~INPUT_FRONTEND_RRIGHT~ to cancel.')
+                if IsControlJustReleased(0, 194) or IsEntityDead(PlayerPedId()) then TriggerServerEvent('esx_minerjob:cancel') end
+            else
+                local pos = GetEntityCoords(PlayerPedId())
+                local best, nearest = nil, Config.InteractionDistance
+                local function consider(point, label, func)
+                    local d = distance(pos, point)
+                    if d < 15.0 then
+                        delay = 0
+                        DrawMarker(1, point.x, point.y, point.z - 1.0, 0.0,0.0,0.0,0.0,0.0,0.0, 1.0,1.0,0.5, 240,180,40,140, false,false,2,false,nil,nil,false)
+                    end
+                    if d < nearest then nearest, best = d, {label=label, run=func} end
+                end
+                consider(Config.Locker, 'Open miner locker', showLocker)
+                if onDuty then
+                    consider(Config.Furnace, 'Process ore', showProcessing)
+                    consider(Config.Buyer, 'Sell minerals', showBuyer)
+                    consider(Config.Garage, 'Spawn or return work vehicle', showGarage)
+                    for kind, mine in pairs(Config.Mines) do
+                        for index, point in ipairs(mine.positions) do
+                            local k, i = kind, index
+                            consider(point, 'Mine ' .. mine.label, function() TriggerServerEvent('esx_minerjob:mine', k, i) end)
+                        end
+                    end
+                end
+                if best then help('Press ~INPUT_CONTEXT~ to ' .. best.label .. '.'); if IsControlJustReleased(0,38) then best.run() end end
+            end
+        end
+        Wait(delay)
+    end
+end)
+
+AddEventHandler('onResourceStop', function(resource)
+    if resource ~= GetCurrentResourceName() then return end
+    if action then endAction() end
+    clearBlips()
+end)
