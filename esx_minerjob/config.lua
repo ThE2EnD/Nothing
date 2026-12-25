@@ -23,14 +23,13 @@ Config = {
             vector3(2968.90,2775.10,38.23), vector3(2915.35,2803.07,44.25),
             vector3(2911.82,2781.70,35.65), vector3(2934.24,2745.53,43.55)
         }},
-        iron = {label = 'Iron vein', item = 'cuched_iron', positions = {
+        iron = {label = 'Iron vein', item = 'iron', positions = {
             vector3(2928.07,2759.43,45.10), vector3(2975.86,2742.19,44.56),
             vector3(2401.13,3054.02,48.15), vector3(2393.25,3068.31,48.63)
         }}
     },
     Recipes = {
-        stone = {label = 'Refined stone', input = 'washed_stone', output = 'stone'},
-        iron = {label = 'Iron ingots', input = 'cuched_iron', output = 'iron'}
+        stone = {label = 'Refined stone', input = 'washed_stone', output = 'stone'}
     },
     Prices = {stone = 450, iron = 700},
     Uniforms = {
