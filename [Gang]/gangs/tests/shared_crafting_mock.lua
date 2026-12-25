@@ -53,4 +53,21 @@ timer(); assert(responses[#responses].ok and weapons.WEAPON_SMG and stock.iron==
 callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); assert(not responses[#responses].ok and #timers==0)
 weapons.WEAPON_SMG=nil; callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); coords.x=0; timer(); assert(not responses[#responses].ok and stock.iron==67)
 coords.x=1522.6163; activeGang=false; callbacks['gangs:craftItem'](1,cb,'smg','shared_smg'); assert(not responses[#responses].ok and #timers==0)
+-- Rifle station: exact allowlist and independent location.
+activeGang=true; stock.iron=100; stock.wood=100
+callbacks['gangs:getCraftingInfo'](1,cb)
+assert(responses[#responses].sharedRifle.location.x==1538.9205 and #responses[#responses].sharedRifle.recipes==4)
+callbacks['gangs:craftItem'](1,cb,'assaultrifle','shared_rifle'); assert(not responses[#responses].ok and #timers==0)
+coords={x=1538.9205,y=6322.0615,z=24.8370}
+callbacks['gangs:craftItem'](1,cb,'smg','shared_rifle'); assert(not responses[#responses].ok)
+callbacks['gangs:craftItem'](1,cb,'assaultrifle','shared_smg'); assert(not responses[#responses].ok)
+for _, r in ipairs({{'advancedrifle','WEAPON_ADVANCEDRIFLE',50,25}, {'carbinerifle','WEAPON_CARBINERIFLE',45,22}, {'bullpuprifle','WEAPON_BULLPUPRIFLE',45,20}, {'assaultrifle','WEAPON_ASSAULTRIFLE',40,20}}) do
+    stock.iron,stock.wood=100,100
+    callbacks['gangs:craftItem'](1,cb,r[1],'shared_rifle'); assert(#timers==1); timer()
+    assert(responses[#responses].ok and weapons[r[2]] and stock.iron==100-r[3] and stock.wood==100-r[4])
+    callbacks['gangs:craftItem'](1,cb,r[1],'shared_rifle'); assert(not responses[#responses].ok and #timers==0)
+end
+weapons.WEAPON_ASSAULTRIFLE=nil; stock.iron,stock.wood=100,100
+callbacks['gangs:craftItem'](1,cb,'assaultrifle','shared_rifle'); coords.x=0; timer(); assert(not responses[#responses].ok and stock.iron==100)
+coords.x=1538.9205; activeGang=false; callbacks['gangs:craftItem'](1,cb,'assaultrifle','shared_rifle'); assert(not responses[#responses].ok and #timers==0)
 print('Shared gang crafting mock tests passed')

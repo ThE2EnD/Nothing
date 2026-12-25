@@ -44,3 +44,15 @@ Config.SharedSmgCrafting = {
         smg = {label = 'SMG', kind = 'weapon', item = 'WEAPON_SMG', count = 1, materials = {iron = 25, wood = 12}}
     }
 }
+
+-- Shared rifle station. Material quantities are editable examples.
+Config.SharedRifleCrafting = {
+    position = {x = 1538.9205, y = 6322.0615, z = 24.8370, heading = 270.8647},
+    durationMs = 10000,
+    recipes = {
+        advancedrifle = {label = 'Advanced rifle', kind = 'weapon', item = 'WEAPON_ADVANCEDRIFLE', count = 1, materials = {iron = 50, wood = 25}},
+        carbinerifle = {label = 'Carbine rifle', kind = 'weapon', item = 'WEAPON_CARBINERIFLE', count = 1, materials = {iron = 45, wood = 22}},
+        bullpuprifle = {label = 'Bullpup rifle', kind = 'weapon', item = 'WEAPON_BULLPUPRIFLE', count = 1, materials = {iron = 45, wood = 20}},
+        assaultrifle = {label = 'Assault rifle', kind = 'weapon', item = 'WEAPON_ASSAULTRIFLE', count = 1, materials = {iron = 40, wood = 20}}
+    }
+}
