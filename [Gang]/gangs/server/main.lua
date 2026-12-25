@@ -1554,9 +1554,9 @@ local function nearCraftPoint(source, point)
     return dx * dx + dy * dy + dz * dz <= distance * distance
 end
 
-local function recipeList()
+local function recipeList(recipes)
     local list = {}
-    for id, recipe in pairs(Config.Crafting.recipes or {}) do
+    for id, recipe in pairs(recipes or {}) do
         list[#list + 1] = {id = id, label = recipe.label, materials = recipe.materials}
     end
     table.sort(list, function(a, b) return tostring(a.label) < tostring(b.label) end)
@@ -1571,7 +1571,8 @@ ESX.RegisterServerCallback('gangs:getCraftingInfo', function(source, cb)
         local current = ESX.GetPlayerFromId(source)
         if not row or not current or playerGang(current) ~= gang then cb(nil); return end
         cb({location = decodePosition(row.craft), access = tonumber(row.craft_access) or 2,
-            grade = tonumber(current.gang.grade) or 0, recipes = recipeList()})
+            grade = tonumber(current.gang.grade) or 0, recipes = recipeList(Config.Crafting.recipes),
+            shared = {location = Config.SharedCrafting.position, recipes = recipeList(Config.SharedCrafting.recipes)}})
     end)
 end)
 
@@ -1644,10 +1645,13 @@ local function canMake(player, recipe)
     return true
 end
 
-ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId)
+ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId, station)
     local player = ESX.GetPlayerFromId(source)
     local gang = playerGang(player)
-    local recipe = type(recipeId) == 'string' and Config.Crafting.recipes[recipeId] or nil
+    if station ~= nil and station ~= 'gang' and station ~= 'shared' then cb({ok = false, message = 'Invalid crafting station.'}); return end
+    local shared = station == 'shared'
+    local settings = shared and Config.SharedCrafting or Config.Crafting
+    local recipe = type(recipeId) == 'string' and settings.recipes[recipeId] or nil
     if not gang or not validRecipe(recipe) then cb({ok = false, message = 'Invalid crafting request.'}); return end
     if pending[source] then cb({ok = false, message = 'You are already crafting.'}); return end
     local request = {gang = gang, identifier = player.identifier}
@@ -1657,10 +1661,13 @@ ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId)
     end
     local function check(row)
         local current = ESX.GetPlayerFromId(source)
-        if not row or not current or current.identifier ~= request.identifier or playerGang(current) ~= gang
-            or (tonumber(current.gang.grade) or 0) < (tonumber(row.craft_access) or 2)
-            or not nearCraftPoint(source, decodePosition(row.craft)) then
-            return nil, 'You must have access and be at your gang crafting point.'
+        if not row or not current or current.identifier ~= request.identifier or playerGang(current) ~= gang then
+            return nil, 'You must be a member of an active gang.'
+        end
+        local point = shared and Config.SharedCrafting.position or decodePosition(row.craft)
+        if (not shared and (tonumber(current.gang.grade) or 0) < (tonumber(row.craft_access) or 2))
+            or not nearCraftPoint(source, point) then
+            return nil, 'You must have access and be at the crafting point.'
         end
         local ok, message = canMake(current, recipe)
         if not ok then return nil, message end
@@ -1670,7 +1677,7 @@ ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId)
         if pending[source] ~= request then return end
         local current, message = check(row)
         if not current then fail(message); return end
-        local duration = math.max(1000, math.min(120000, tonumber(Config.Crafting.durationMs) or 10000))
+        local duration = math.max(1000, math.min(120000, tonumber(settings.durationMs) or 10000))
         SetTimeout(duration, function()
             if pending[source] ~= request then return end
             readCraftData(gang, function(latest)

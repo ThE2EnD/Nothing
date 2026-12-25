@@ -24,3 +24,14 @@ Config.Crafting = {
         silencer = {label = 'Silencer', kind = 'item', item = 'silencer', count = 1, materials = {iron = 5, wood = 2, copper = 5}}
     }
 }
+
+-- Shared gang-only station. These amounts are editable examples, not agreed prices.
+Config.SharedCrafting = {
+    position = {x = 1510.1792, y = 6326.0991, z = 24.6071, heading = 59.8614},
+    durationMs = 10000,
+    recipes = {
+        pistol = {label = 'Pistol', kind = 'weapon', item = 'WEAPON_PISTOL', count = 1, materials = {iron = 10, wood = 5}},
+        combatpistol = {label = 'Combat pistol', kind = 'weapon', item = 'WEAPON_COMBATPISTOL', count = 1, materials = {iron = 15, wood = 8}},
+        snspistol = {label = 'SNS pistol', kind = 'weapon', item = 'WEAPON_SNSPISTOL', count = 1, materials = {iron = 8, wood = 4}}
+    }
+}
