@@ -56,3 +56,15 @@ Config.SharedRifleCrafting = {
         assaultrifle = {label = 'Assault rifle', kind = 'weapon', item = 'WEAPON_ASSAULTRIFLE', count = 1, materials = {iron = 40, wood = 20}}
     }
 }
+
+-- Shared equipment station. Material quantities are editable examples.
+Config.SharedEquipmentCrafting = {
+    position = {x = 1504.4960, y = 6324.8018, z = 24.3793, heading = 153.1705},
+    durationMs = 10000,
+    recipes = {
+        net_cracker = {label = 'Net cracker', kind = 'item', item = 'net_cracker', count = 1, materials = {iron = 10, wood = 5, copper = 10}},
+        c4_bank = {label = 'C4 bank', kind = 'item', item = 'c4_bank', count = 1, materials = {iron = 20, wood = 10, copper = 15}},
+        blowtorch = {label = 'Blowtorch', kind = 'item', item = 'blowtorch', count = 1, materials = {iron = 15, wood = 5, copper = 8}},
+        lockpick = {label = 'Lockpick', kind = 'item', item = 'lockpick', count = 1, materials = {iron = 5, wood = 2, copper = 3}}
+    }
+}

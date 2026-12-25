@@ -1,6 +1,6 @@
 -- Run from the repository root with Lua 5.4.
 local callbacks, events, timers, responses = {}, {}, {}, {}
-local stock = {iron=100, wood=100, copper=100}
+local stock = {iron=100, wood=100, copper=100, net_cracker=0, c4_bank=0, blowtorch=0, lockpick=0}
 local weapons, coords, activeGang = {}, {x=1510.1792,y=6326.0991,z=24.6071}, true
 local player = {identifier='id', gang={name='mygang',grade=0}}
 player.getInventoryItem = function(name) return stock[name] and {count=stock[name],limit=1000} end
@@ -70,4 +70,21 @@ end
 weapons.WEAPON_ASSAULTRIFLE=nil; stock.iron,stock.wood=100,100
 callbacks['gangs:craftItem'](1,cb,'assaultrifle','shared_rifle'); coords.x=0; timer(); assert(not responses[#responses].ok and stock.iron==100)
 coords.x=1538.9205; activeGang=false; callbacks['gangs:craftItem'](1,cb,'assaultrifle','shared_rifle'); assert(not responses[#responses].ok and #timers==0)
+-- Equipment station can craft only its configured inventory items.
+activeGang=true; stock.iron=100; stock.wood=100; stock.copper=100
+callbacks['gangs:getCraftingInfo'](1,cb)
+assert(responses[#responses].sharedEquipment.location.x==1504.4960 and #responses[#responses].sharedEquipment.recipes==4)
+callbacks['gangs:craftItem'](1,cb,'lockpick','shared_equipment'); assert(not responses[#responses].ok and #timers==0)
+coords={x=1504.4960,y=6324.8018,z=24.3793}
+callbacks['gangs:craftItem'](1,cb,'smg','shared_equipment'); assert(not responses[#responses].ok)
+callbacks['gangs:craftItem'](1,cb,'lockpick','shared_smg'); assert(not responses[#responses].ok)
+for _, item in ipairs({'net_cracker','c4_bank','blowtorch','lockpick'}) do
+    stock.iron,stock.wood,stock.copper=100,100,100
+    callbacks['gangs:craftItem'](1,cb,item,'shared_equipment'); assert(#timers==1); timer()
+    assert(responses[#responses].ok and stock[item]==1)
+end
+stock.iron=0; callbacks['gangs:craftItem'](1,cb,'lockpick','shared_equipment'); assert(not responses[#responses].ok and #timers==0)
+stock.iron=100; stock.lockpick=1000; callbacks['gangs:craftItem'](1,cb,'lockpick','shared_equipment'); assert(not responses[#responses].ok and #timers==0) -- full
+stock.lockpick=1; callbacks['gangs:craftItem'](1,cb,'lockpick','shared_equipment'); coords.x=0; timer(); assert(not responses[#responses].ok and stock.lockpick==1)
+coords.x=1504.4960; activeGang=false; callbacks['gangs:craftItem'](1,cb,'lockpick','shared_equipment'); assert(not responses[#responses].ok)
 print('Shared gang crafting mock tests passed')

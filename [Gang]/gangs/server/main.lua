@@ -1574,7 +1574,8 @@ ESX.RegisterServerCallback('gangs:getCraftingInfo', function(source, cb)
             grade = tonumber(current.gang.grade) or 0, recipes = recipeList(Config.Crafting.recipes),
             shared = {location = Config.SharedCrafting.position, recipes = recipeList(Config.SharedCrafting.recipes)},
             sharedSmg = {location = Config.SharedSmgCrafting.position, recipes = recipeList(Config.SharedSmgCrafting.recipes)},
-            sharedRifle = {location = Config.SharedRifleCrafting.position, recipes = recipeList(Config.SharedRifleCrafting.recipes)}})
+            sharedRifle = {location = Config.SharedRifleCrafting.position, recipes = recipeList(Config.SharedRifleCrafting.recipes)},
+            sharedEquipment = {location = Config.SharedEquipmentCrafting.position, recipes = recipeList(Config.SharedEquipmentCrafting.recipes)}})
     end)
 end)
 
@@ -1650,10 +1651,15 @@ end
 ESX.RegisterServerCallback('gangs:craftItem', function(source, cb, recipeId, station)
     local player = ESX.GetPlayerFromId(source)
     local gang = playerGang(player)
-    if station ~= nil and station ~= 'gang' and station ~= 'shared' and station ~= 'shared_smg' and station ~= 'shared_rifle' then cb({ok = false, message = 'Invalid crafting station.'}); return end
-    local shared = station == 'shared' or station == 'shared_smg' or station == 'shared_rifle'
-    local settings = station == 'shared_rifle' and Config.SharedRifleCrafting
-        or (station == 'shared_smg' and Config.SharedSmgCrafting or (shared and Config.SharedCrafting or Config.Crafting))
+    local sharedStations = {
+        shared = Config.SharedCrafting,
+        shared_smg = Config.SharedSmgCrafting,
+        shared_rifle = Config.SharedRifleCrafting,
+        shared_equipment = Config.SharedEquipmentCrafting
+    }
+    if station ~= nil and station ~= 'gang' and not sharedStations[station] then cb({ok = false, message = 'Invalid crafting station.'}); return end
+    local shared = station ~= nil and station ~= 'gang'
+    local settings = shared and sharedStations[station] or Config.Crafting
     local recipe = type(recipeId) == 'string' and settings.recipes[recipeId] or nil
     if not gang or not validRecipe(recipe) then cb({ok = false, message = 'Invalid crafting request.'}); return end
     if pending[source] then cb({ok = false, message = 'You are already crafting.'}); return end
