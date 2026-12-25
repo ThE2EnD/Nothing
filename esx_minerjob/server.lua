@@ -27,10 +27,32 @@ end
 
 local function canCarry(player, item, amount)
     local entry = inventory(player, item)
-    if not entry then return false end
-    if player.canCarryItem then return player.canCarryItem(item, amount) end
-    local limit = tonumber(entry.limit)
-    return limit ~= nil and (limit == -1 or (tonumber(entry.count) or 0) + amount <= limit)
+    local definition = ESX and ESX.Items and ESX.Items[item]
+    -- In this essentialmode version an absent item is synthesized with count 0;
+    -- nil means it is not registered. Some other ESX inventories instead omit
+    -- zero-count entries but expose canCarryItem, so let that API decide.
+    if not entry and ESX and ESX.Items and not definition then
+        return false, ('Item "%s" is not registered. Ask an admin to add it to items and restart essentialmode.'):format(item)
+    end
+    if player.canCarryItem then
+        local ok, allowed = pcall(player.canCarryItem, item, amount)
+        if not ok or type(allowed) ~= 'boolean' then
+            return false, ('Could not check inventory capacity for "%s".'):format(item)
+        end
+        if not allowed then return false, 'Not enough inventory space.' end
+        return true
+    end
+    if not entry then
+        return false, ('Item "%s" is unavailable in the inventory. Check the item registration and inventory integration.'):format(item)
+    end
+    local limit = tonumber(entry.limit) or (definition and tonumber(definition.limit))
+    if limit == nil then
+        return false, ('No inventory limit is configured for "%s". Ask an admin to set its item limit.'):format(item)
+    end
+    if limit ~= -1 and (tonumber(entry.count) or 0) + amount > limit then
+        return false, 'Not enough inventory space.'
+    end
+    return true
 end
 
 local function amount(value)
@@ -99,9 +121,11 @@ AddEventHandler('esx_minerjob:mine', function(kind, index)
     if cooldown and GetGameTimer() - cooldown < math.max(0, tonumber(Config.NodeCooldown) or 0) then
         notify(src, 'This deposit needs time to recover. Try another vein.'); return
     end
-    if not canCarry(p, mine.item, 1) then notify(src, 'Inventory is full or this ore is not registered.'); return end
+    local space, reason = canCarry(p, mine.item, 1)
+    if not space then notify(src, reason); return end
     begin(src, p, point, Config.MiningDuration, 'mining', function(current, action)
-        if not canCarry(current, mine.item, 1) then finish(src, action, false, 'Inventory is full.'); return end
+        local space, reason = canCarry(current, mine.item, 1)
+        if not space then finish(src, action, false, reason); return end
         nodeCooldowns[src] = nodeCooldowns[src] or {}
         nodeCooldowns[src][key] = GetGameTimer()
         local chance = math.max(0, math.min(100, tonumber(Config.MiningChance) or 0))
@@ -123,12 +147,15 @@ AddEventHandler('esx_minerjob:process', function(kind, quantity)
     if not p or not duty[src] or active[src] or not recipe or not count or not at(src, Config.Furnace) then return end
     local raw = inventory(p, recipe.input)
     if not raw or (tonumber(raw.count) or 0) < count then notify(src, 'Not enough ore.'); return end
-    if not canCarry(p, recipe.output, count) then notify(src, 'Inventory is full or the output is not registered.'); return end
+    local space, reason = canCarry(p, recipe.output, count)
+    if not space then notify(src, reason); return end
     begin(src, p, Config.Furnace, Config.ProcessingDuration, 'processing', function(current, action)
         local stock = inventory(current, recipe.input)
-        if not stock or (tonumber(stock.count) or 0) < count or not canCarry(current, recipe.output, count) then
-            finish(src, action, false, 'Processing cancelled: stock or capacity changed.'); return
+        if not stock or (tonumber(stock.count) or 0) < count then
+            finish(src, action, false, 'Processing cancelled: not enough ore.'); return
         end
+        local space, reason = canCarry(current, recipe.output, count)
+        if not space then finish(src, action, false, reason); return end
         current.removeInventoryItem(recipe.input, count)
         current.addInventoryItem(recipe.output, count)
         finish(src, action, true, ('Processed %d %s.'):format(count, recipe.label))

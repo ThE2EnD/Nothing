@@ -19,3 +19,14 @@ Inventory capacity uses `canCarryItem` or legacy item `limit`; unknown capacity 
 ## Testing
 
 Run `lua esx_minerjob/tests/server_mock.lua` from the repository root with Lua 5.4. The mocks cover permissions, location, timed actions, cooldowns, bonus capacity, cancellation and sales. They do not simulate FiveM, networking, terrain, animations, clothing, vehicles or real inventory persistence. No live FiveM testing was available; run a full staging test before deployment.
+
+### Empty inventory says it is full
+
+In the supplied legacy essentialmode, an absent-but-registered item is returned with count zero. If mining fails with an empty inventory, check that the ore items exist in the `items` table and that their `limit` is `-1` (unlimited) or a positive number. A limit of `0` means no units can be carried. For example, inspect the existing records with:
+
+```sql
+SELECT `name`, `limit` FROM `items`
+WHERE `name` IN ('washed_stone', 'cuched_iron', 'stone', 'iron');
+```
+
+Add any missing records using your server's items schema, then restart essentialmode so it reloads item definitions, and restart the miner resource. The resource now reports missing items, missing limits and actual full capacity separately. It also supports inventories that omit zero-count entries when they provide a working `canCarryItem` method. It deliberately does not guess that an unknown limit is unlimited.
