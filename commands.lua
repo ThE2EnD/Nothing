@@ -206,6 +206,9 @@ TriggerEvent('es:addAdminCommand', 'changegangdata', 20, function(source, args, 
 			elseif args[2] == 'armory' then
 				local Pos     = { x = playerPos.x, y = playerPos.y, z = (playerPos.z - 1.0) }
 				TriggerEvent('gangs:changeGangData', args[1], args[2], Pos, _source)
+			elseif args[2] == 'craft' then
+				local Pos = { x = playerPos.x, y = playerPos.y, z = (playerPos.z - 1.0) }
+				TriggerEvent('gangs:changeGangData', args[1], args[2], Pos, _source)
 			elseif args[2] == 'locker' then
 				local Pos     = { x = playerPos.x, y = playerPos.y, z = (playerPos.z - 1.0) }
 				TriggerEvent('gangs:changeGangData', args[1], args[2], Pos, _source)
@@ -254,7 +257,7 @@ end, function(source, args, user)
 	TriggerClientEvent('chat:addMessage', source, { args = { '^1SYSTEM', 'Insufficient Permissions.' } })
 end, {help = "Taqir Dadane Makane Option haye Gang", params = {
 	{ name="GangName", help="Esme Gang" },
-	{ name="option", help="Entekhabe option:(blip, armory, locker, boss, veh, vehdel, vehspawn, expire, search, bulletproof, slot, log, gps)" },
+	{ name="option", help="Entekhabe option:(blip, armory, craft, locker, boss, veh, vehdel, vehspawn, expire, search, bulletproof, slot, log, gps)" },
 }})
 
 TriggerEvent('es:addAdminCommand', 'loadipl', 21, function(source, args, user)
