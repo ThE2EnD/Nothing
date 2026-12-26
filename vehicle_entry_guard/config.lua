@@ -15,6 +15,12 @@ Config = {
     MaxHorizontalAfterFix = 0.0,   -- clamp only after detecting a violent impulse
     CorrectedVerticalSpeed = 0.0,
     ResetAngularVelocity = true,
+    -- Continues monitoring while seated; high values reduce false positives.
+    SustainedDegreesPerSecond = 300.0,
+    SustainedRotationSpeed = 5.0,  -- native rotation-velocity units, tune in staging
+    SpinConfirmMs = 200,
+    SpinCooldownMs = 1000,
+    StopLinearVelocityOnSpin = true, -- briefly stops motion after sustained extreme spin
     Debug = false,
     -- Bikes, bicycles, boats, aircraft and trains need different physics.
     ExcludedClasses = {[8]=true, [13]=true, [14]=true, [15]=true, [16]=true, [21]=true}
