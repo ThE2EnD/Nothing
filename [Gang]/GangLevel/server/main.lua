@@ -88,75 +88,8 @@ function LimitXP(XPCheck)
     return tonumber(XPCheck)
 end
 
-RegisterNetEvent("GangXPSys:setXP")
-AddEventHandler("GangXPSys:setXP", function(_xp, _rank, GangName)
-    _xp = tonumber(_xp)
-    _rank = tonumber(_rank)
-
-    MySQL.Async.fetchAll('SELECT rank FROM gangs_data WHERE gang_name = @gang', {
-        ['@gang'] = GangName
-    }, function(result)
-        if #result > 0 then
-            local oldRank = tonumber(result[1]["rank"])                
-            if _rank > oldRank then
-                for i = oldRank + 1, _rank do
-                    TriggerEvent('GangXPSys:getNewLevel', i, GangName)
-                end
-            end
-        end
-    end)
-
-    MySQL.Async.execute('UPDATE gangs_data SET xp = @xp, rank = @rank WHERE gang_name = @gang', {
-        ['@gang'] = GangName,
-        ['@xp'] = _xp,
-        ['@rank'] = _rank
-    }, function(result)
-        CurrentXP = tonumber(_xp)
-        CurrentRank = tonumber(_rank)
-        local xPlayers, xP = ESX.GetPlayers(), nil
-		for i=1, #xPlayers, 1 do
-			xPlayer = ESX.GetPlayerFromId(xPlayers[i])
-			if xPlayer.gang.name == GangName then
-                TriggerClientEvent("GangXPSys:update", xPlayers[i], CurrentXP, CurrentRank)
-			end
-		end
-        TriggerEvent("GangXPSys:getGangsData")
-    end)
-end)
-
-function UpdatePlayer(GangName, xp)
-    CurrentXP = tonumber(xp)
-    CurrentRank = GetRank(CurrentXP)
-
-    MySQL.Async.fetchAll('SELECT rank FROM gangs_data WHERE gang_name = @gang', {
-        ['@gang'] = GangName
-    }, function(result)
-        if #result > 0 then
-            local oldRank = tonumber(result[1]["rank"])                
-            if CurrentRank > oldRank then
-                for i = oldRank + 1, CurrentRank do
-                    TriggerEvent('GangXPSys:getNewLevel', i, GangName)
-                end
-            end
-        end
-    end)
-
-    MySQL.Async.execute('UPDATE gangs_data SET xp = @xp, rank = @rank WHERE gang_name = @gang', {
-        ['@gang'] = GangName,
-        ['@xp'] = CurrentXP,
-        ['@rank'] = CurrentRank
-    }, function(result)
-        local xPlayers, xPlayer = ESX.GetPlayers(), nil
-		for i=1, #xPlayers, 1 do
-			xPlayer = ESX.GetPlayerFromId(xPlayers[i])
-			if xPlayer.gang.name == GangName then
-                TriggerClientEvent("GangXPSys:update", xPlayers[i], CurrentXP, CurrentRank)
-			end
-		end
-    end)
-
-    TriggerEvent("GangXPSys:getGangsData")
-end
+-- Client-supplied XP updates are intentionally disabled. Robbery XP is written
+-- server-side in robbery.lua, using the existing rank thresholds and rewards.
 
 RegisterNetEvent("GangXPSys:getGangsData")
 AddEventHandler("GangXPSys:getGangsData", function()
@@ -171,22 +104,6 @@ AddEventHandler("GangXPSys:getGangsData", function()
             end
         end
     end)
-end)
-
-RegisterNetEvent("GangXPSys:addXP")
-AddEventHandler("GangXPSys:addXP", function(GangName, XPAdd)
-    if IsInt(XPAdd) then
-        local NewXP = CurrentXP + XPAdd
-        UpdatePlayer(GangName, LimitXP(NewXP))
-    end
-end)
-
-RegisterNetEvent("GangXPSys:removeXP")
-AddEventHandler("GangXPSys:removeXP", function(GangName, XPRemove)
-    if IsInt(XPRemove) then
-        local NewXP = CurrentXP - XPRemove
-        UpdatePlayer(GangName, LimitXP(NewXP))
-    end
 end)
 
 RegisterServerEvent('GangXPSys:giveGangVehicle')
@@ -213,7 +130,6 @@ AddEventHandler('GangXPSys:giveGangVehicle', function (vehicleProps, GangName)
 	end)
 end)
 
-RegisterNetEvent("GangXPSys:getNewLevel")
 AddEventHandler("GangXPSys:getNewLevel", function(rank, GangName)
     if rank > 1 and rank < 11 then
         MySQL.Async.fetchAll('SELECT slot FROM gangs_data WHERE gang_name = @gang', {

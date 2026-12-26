@@ -7,7 +7,8 @@ author 'ESX'
 server_scripts {
     '@mysql-async/lib/MySQL.lua',
     'config.lua',
-    'server/main.lua'
+    'server/main.lua',
+    'server/robbery.lua'
 }
 
 client_scripts {
